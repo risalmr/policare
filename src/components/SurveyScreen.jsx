@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { PolicareApi } from '../services/policareApi';
 
 /* ─────────────────────────────────────────────────────────────────────────────
  *  SurveyScreen.jsx — Studio Riset & Analytics Kepuasan
@@ -11,7 +12,7 @@ import { useState, useEffect } from 'react';
  *     (Sesuai Laporan Akhir SKM Tahun 2025 RSUD Daya.pdf)
  * ─────────────────────────────────────────────────────────────────────────────*/
 
-export default function SurveyScreen({ surveys, onOpenSurveyModal, onTriggerCrisis, active, API_URL, accessLevel = 'ADMIN' }) {
+export default function SurveyScreen({ surveys, onOpenSurveyModal, onTriggerCrisis, active, accessLevel = 'ADMIN', showToast }) {
   const isReadOnly = accessLevel === 'VIEWER';
   const [activeTab, setActiveTab] = useState('custom'); // 'custom' | 'skm' | 'laporan'
   const [segmentPools, setSegmentPools] = useState([]);
@@ -219,14 +220,9 @@ export default function SurveyScreen({ surveys, onOpenSurveyModal, onTriggerCris
   };
 
   const fetchSegmentPools = async () => {
-    try {
-      const res = await fetch(`${API_URL}/api/segments`);
-      if (res.ok) {
-        const data = await res.json();
-        setSegmentPools(data);
-      }
-    } catch (err) {
-      console.warn('Gagal memuat kolam segmen');
+    const res = await PolicareApi.getSegments();
+    if (res.success && Array.isArray(res.data)) {
+      setSegmentPools(res.data);
     }
   };
 
@@ -239,7 +235,6 @@ export default function SurveyScreen({ surveys, onOpenSurveyModal, onTriggerCris
   const handleCreatePool = async (e) => {
     e.preventDefault();
     if (!poolName.trim()) {
-      alert('Nama kolam segmen harus diisi!');
       return;
     }
     const payload = {
@@ -247,22 +242,12 @@ export default function SurveyScreen({ surveys, onOpenSurveyModal, onTriggerCris
       source: poolSource,
       count: poolSource === 'Excel Upload' ? Math.floor(50 + Math.random() * 200) : poolCount
     };
-    try {
-      const res = await fetch(`${API_URL}/api/segments`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload)
-      });
-      if (res.ok) {
-        fetchSegmentPools();
-        setShowCreatePool(false);
-        setPoolName('');
-        setUploadedExcelName('');
-      } else {
-        alert('Gagal membuat kolam segmen');
-      }
-    } catch (err) {
-      alert('Gagal menyambung ke server');
+    const res = await PolicareApi.createSegment(payload);
+    if (res.success) {
+      setSegmentPools(prev => [res.data || { id: `SEG-${Date.now()}`, ...payload }, ...prev]);
+      setShowCreatePool(false);
+      setPoolName('');
+      setUploadedExcelName('');
     }
   };
 
@@ -697,7 +682,7 @@ export default function SurveyScreen({ surveys, onOpenSurveyModal, onTriggerCris
                   <button
                     type="button"
                     className="btn ghost sm"
-                    onClick={() => alert(`📥 Gambar QR Code Standee untuk ${activeStandeeUnit.name} berhasil diunduh (PNG High-Res).`)}
+                    onClick={() => showToast?.('QR Code Diunduh', `Gambar QR Code Standee untuk ${activeStandeeUnit.name} berhasil diunduh (PNG High-Res).`, 'success')}
                     style={{ background: '#fff' }}>
                     <span className="ic s">download</span> Unduh QR PNG
                   </button>
@@ -1433,17 +1418,14 @@ export default function SurveyScreen({ surveys, onOpenSurveyModal, onTriggerCris
       {activeTab === 'laporan' && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '20px', maxWidth: '980px', margin: '0 auto' }}>
           
-          {/* BANNER UTAMA — GENERATE LAPORAN LENGKAP (21 HALAMAN) */}
+          {/* BANNER UTAMA: GENERATE LAPORAN LENGKAP (21 HALAMAN) */}
           <div style={{
-            background: 'linear-gradient(135deg, #1e1b4b 0%, #312e81 50%, #4338ca 100%)',
-            borderRadius: '16px', padding: '24px 28px', color: '#fff', boxShadow: '0 12px 30px rgba(49, 46, 129, 0.25)',
+            background: '#0F172A',
+            borderRadius: '12px', padding: '22px 26px', color: '#fff', border: '1px solid #1E293B',
             display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '20px', flexWrap: 'wrap'
           }}>
             <div style={{ flex: 1, minWidth: '280px' }}>
-              <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', background: 'rgba(255,255,255,0.15)', backdropFilter: 'blur(8px)', padding: '4px 12px', borderRadius: '20px', fontSize: '11px', fontWeight: '700', textTransform: 'uppercase', letterSpacing: '1px', marginBottom: '10px' }}>
-                <span className="ic s" style={{ fontSize: '14px', color: '#fbbf24' }}>star</span> Dokumen Resmi Kinerja Pelayanan Publik
-              </div>
-              <h2 style={{ fontSize: '22px', fontWeight: '800', margin: '0 0 6px 0', color: '#ffffff', lineHeight: 1.3 }}>
+              <h2 style={{ fontSize: '20px', fontWeight: '700', margin: '0 0 6px 0', color: '#ffffff', lineHeight: 1.3 }}>
                 Generate Laporan Lengkap SKM Tahun 2025 (PDF 21 Halaman)
               </h2>
               <p style={{ fontSize: '13px', color: '#e0e7ff', margin: 0, lineHeight: 1.5, opacity: 0.9 }}>
@@ -1552,7 +1534,7 @@ export default function SurveyScreen({ surveys, onOpenSurveyModal, onTriggerCris
             {/* BAB III */}
             <div>
               <h3 style={{ fontSize: '15px', fontWeight: '800', color: '#0f172a', borderBottom: '1px solid #cbd5e1', paddingBottom: '4px', marginBottom: '12px' }}>
-                BAB III: PENUTUP &amp; REKOMENDASI TINDAKAN PERBAIKAN (SINTETA AI)
+                BAB III: PENUTUP &amp; REKOMENDASI TINDAKAN PERBAIKAN (POLICARE AI)
               </h3>
               <p style={{ fontSize: '12.5px', lineHeight: '1.6', color: '#334155', marginBottom: '12px' }}>
                 Berdasarkan hasil survei, unsur dengan nilai terendah terdapat pada <strong>U7. Perilaku Pelaksana (3.05)</strong> dan <strong>U6. Kompetensi Pelaksana (3.08)</strong>. Berikut matriks rekomendasi perbaikan per unit pelayanan:
@@ -1565,7 +1547,7 @@ export default function SurveyScreen({ surveys, onOpenSurveyModal, onTriggerCris
                     <th style={{ border: '1px solid #0f172a', padding: '6px', width: '90px' }}>Unsur Kritis</th>
                     <th style={{ border: '1px solid #0f172a', padding: '6px' }}>Alasan &amp; Opini Responden</th>
                     <th style={{ border: '1px solid #0f172a', padding: '6px' }}>Kemungkinan Faktor Penyebab</th>
-                    <th style={{ border: '1px solid #0f172a', padding: '6px' }}>Rekomendasi Perbaikan (AI Sinteta)</th>
+                    <th style={{ border: '1px solid #0f172a', padding: '6px' }}>Rekomendasi Perbaikan (Policare AI)</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -1602,7 +1584,7 @@ export default function SurveyScreen({ surveys, onOpenSurveyModal, onTriggerCris
 
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', marginTop: '36px', paddingTop: '20px', borderTop: '1px solid #cbd5e1' }}>
                 <div style={{ fontSize: '11px', color: '#64748b' }}>
-                  Dokumen resmi digenerate otomatis oleh Sinteta AI<br />
+                  Dokumen resmi digenerate otomatis oleh Policare AI<br />
                   Policare Platform — RSUD Daya Kota Makassar
                 </div>
                 <div style={{ textAlign: 'center', fontSize: '11.5px', color: '#0f172a' }}>
@@ -1646,7 +1628,7 @@ export default function SurveyScreen({ surveys, onOpenSurveyModal, onTriggerCris
               <button className="btn ghost sm" onClick={() => window.print()} style={{ color: '#38bdf8', borderColor: '#0284c7' }}>
                 <span className="ic s">print</span>Cetak Dokumen PDF
               </button>
-              <button className="btn pri sm" onClick={() => alert('Mengunduh file PDF Laporan Akhir SKM Tahun 2025 RSUD Daya (21 Halaman)...')}>
+              <button className="btn pri sm" onClick={() => showToast?.('Mengunduh Laporan', 'Mengunduh file PDF Laporan Akhir SKM Tahun 2025 RSUD Daya (21 Halaman)...', 'success')}>
                 <span className="ic s">download</span>Unduh PDF (.pdf)
               </button>
               <button onClick={() => setFullReportModalOpen(false)} style={{ background: 'none', border: 'none', color: '#94a3b8', cursor: 'pointer', display: 'flex', padding: '4px' }}>
@@ -1894,7 +1876,7 @@ export default function SurveyScreen({ surveys, onOpenSurveyModal, onTriggerCris
             background: '#1e293b', color: '#fff', borderRadius: '0 0 12px 12px', padding: '12px 20px',
             display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderTop: '1px solid #334155'
           }}>
-            <span style={{ fontSize: '12px', color: '#94a3b8' }}>Dokumen Resmi RSUD Daya Kota Makassar — Generasi Sinteta AI</span>
+            <span style={{ fontSize: '12px', color: '#94a3b8' }}>Dokumen Resmi RSUD Daya Kota Makassar — Generasi Policare AI</span>
             <div style={{ display: 'flex', gap: '10px' }}>
               <button className="btn ghost sm" onClick={() => setFullReportModalOpen(false)} style={{ color: '#94a3b8', borderColor: '#475569' }}>
                 Tutup Pratinjau

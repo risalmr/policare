@@ -66,7 +66,7 @@ model Role {
   hospital    Hospital         @relation(fields: [hospitalId], references: [id], onDelete: Cascade)
   code        String           @unique // 'SUPER_ADMIN', 'HUMAS', 'PROMKES', 'KMKP', 'DOKTER_DPJP'
   name        String           // 'Direktur Utama', 'Yanmas / Humas', 'Promkes & Pemasaran', 'Komite Mutu (KMKP)'
-  badgeColor  String           @default("#4f30db")
+  badgeColor  String           @default("#1D4ED8")
   description String?
   isSystem    Boolean          @default(false)
   permissions RolePermission[]
@@ -79,7 +79,7 @@ model RolePermission {
   id          String          @id @default(uuid())
   roleId      String
   role        Role            @relation(fields: [roleId], references: [id], onDelete: Cascade)
-  moduleKey   String          // 'radar', 'crisis', 'survey', 'market', 'simrsFollowUp', 'studio', 'community', 'promotion', 'aiCompanion', 'roles'
+  moduleKey   String          // 'radar', 'crisis', 'survey', 'market', 'simrsFollowUp', 'studio', 'community', 'promotion', 'aiCompanion', 'roles', 'history', 'bpjsGuard', 'procurement'
   accessLevel PermissionLevel @default(NO_ACCESS)
 
   @@unique([roleId, moduleKey])
@@ -99,7 +99,7 @@ model StaffUser {
   phone              String?
   specialization     String?
   avatarInitials     String?
-  avatarColor        String?            @default("#4f30db")
+  avatarColor        String?            @default("#1D4ED8")
   isActive           Boolean            @default(true)
   lastActiveAt       DateTime?
   dpjpEncounters     SimrsEncounter[]
@@ -413,4 +413,195 @@ model OutreachDispatch {
   dispatchType      String        @default("AUTOPILOT_BULK")
   status            String        @default("Sukses (AI Direct)")
   sentAt            DateTime      @default(now())
+}
+
+// -----------------------------------------------------------------------------
+// 9. ACTIVITY LOGS, MARKET, BPJS GUARD, PROCUREMENT & AI KNOWLEDGE
+// -----------------------------------------------------------------------------
+
+model ActivityLog {
+  id          String   @id @default(uuid())
+  hospitalId  String
+  type        String   // 'correlation' | 'patient_voice' | 'staff_voice' | 'import' | 'crisis' | 'outreach' | 'survey'
+  module      String
+  sourceTab   String
+  title       String
+  description String?
+  actor       String
+  target      String?
+  channel     String?
+  createdAt   DateTime @default(now())
+}
+
+model SurveySegmentPool {
+  id        String   @id @default(uuid())
+  hospitalId String
+  name      String
+  source    String
+  count     Int      @default(0)
+  createdAt DateTime @default(now())
+}
+
+model MarketSignal {
+  id                String   @id @default(uuid())
+  hospitalId        String
+  title             String
+  category          String   // 'demand' | 'competitor' | 'community' | 'regulation'
+  source            String
+  potential         String?
+  status            String   @default("BARU") // 'BARU' | 'DITINJAU' | 'DITINDAKLANJUTI'
+  summary           String
+  targetModule      String?
+  createdAt         DateTime @default(now())
+}
+
+model BpjsClaimAudit {
+  id             String   @id @default(uuid())
+  hospitalId     String
+  sepNumber      String   @unique
+  patientName    String
+  mrNo           String
+  dept           String
+  doctor         String
+  icd10          String
+  tariff         Float
+  risk           String   // 'high' | 'medium' | 'clear'
+  reviewStatus   String   @default("PENDING")
+  reviewNotes    String?
+  dpjpNotified   Boolean  @default(false)
+  updatedAt      DateTime @updatedAt
+}
+
+model ProcurementRbaItem {
+  id             String   @id @default(uuid())
+  hospitalId     String
+  kodeRekening   String
+  uraian         String
+  kategori       String   // 'Barang' | 'Jasa'
+  paguPokok      Float
+  paguPerubahan  Float
+  realisasi      Float    @default(0)
+  status         String   @default("Aktif")
+  updatedAt      DateTime @updatedAt
+}
+
+model AiKnowledgeSource {
+  id          String   @id @default(uuid())
+  hospitalId  String
+  name        String
+  category    String
+  space       String   // 'public' | 'internal' | 'hybrid'
+  status      String   @default("Live Sync")
+  updatedAt   DateTime @updatedAt
+}
+
+// -----------------------------------------------------------------------------
+// 9. PATIENT INFO HUB, JADWAL DOKTER & KONFIGURASI POLICARE AI
+// -----------------------------------------------------------------------------
+
+model PublicTariff {
+  id          String   @id @default(uuid())
+  hospitalId  String
+  code        String   @unique
+  name        String
+  category    String   // 'Poliklinik' | 'Laboratorium' | 'Radiologi' | 'Tindakan'
+  tariff      Float
+  bpjsCovered Boolean  @default(true)
+  notes       String?
+  updatedAt   DateTime @updatedAt
+}
+
+model PharmacyQueue {
+  id           String   @id @default(uuid())
+  hospitalId   String
+  queueNo      String
+  patientName  String
+  mrNo         String
+  counter      String   // 'Loket Racikan' | 'Loket Non-Racikan'
+  status       String   @default("PROSES") // 'PROSES' | 'SIAP_AMBIL' | 'SELESAI'
+  estimatedMin Int      @default(15)
+  notifiedWa   Boolean  @default(false)
+  updatedAt    DateTime @updatedAt
+}
+
+model SurgerySchedule {
+  id           String   @id @default(uuid())
+  hospitalId   String
+  mrNo         String
+  patientName  String
+  procedure    String
+  surgeon      String
+  room         String
+  scheduleAt   DateTime
+  phase        String   // 'H-1' | 'HARI_H' | 'SELESAI'
+  fastingNotes String?
+  remindedAt   DateTime?
+  updatedAt    DateTime @updatedAt
+}
+
+model PoliQueueCounter {
+  id           String   @id @default(uuid())
+  hospitalId   String
+  poliId       String   @unique
+  poliName     String
+  room         String
+  currentNo    Int      @default(1)
+  totalWaiting Int      @default(0)
+  updatedAt    DateTime @updatedAt
+}
+
+model DoctorScheduleSlot {
+  id           String   @id @default(uuid())
+  hospitalId   String
+  doctorId     String
+  doctorName   String
+  poli         String
+  slotLabel    String
+  slotDate     DateTime
+  quotaLeft    Int      @default(5)
+  isAvailable  Boolean  @default(true)
+}
+
+model AppointmentReschedule {
+  id               String   @id @default(uuid())
+  hospitalId       String
+  patientId        String
+  doctorId         String
+  oldAppointmentId String?
+  newSlot          String
+  noShowReason     String?
+  status           String   @default("RESCHEDULED") // 'RESCHEDULED' | 'HEALTHY' | 'PENDING'
+  createdAt        DateTime @default(now())
+}
+
+model DoctorDelayLog {
+  id                 String   @id @default(uuid())
+  hospitalId         String
+  doctorId           String
+  delayMinutes       Int
+  affectedPatientIds Json
+  alternativeTime    String?
+  createdAt          DateTime @default(now())
+}
+
+model AiGuardrailConfig {
+  id                   String   @id @default(uuid())
+  hospitalId           String   @unique
+  guardrailLevel       String   @default("STANDAR_RS") // 'KETAT' | 'STANDAR_RS' | 'FLEKSIBEL'
+  costSaverMode        String   @default("STANDARD")   // 'MAX_SAVER' | 'STANDARD' | 'DEEP_REASONING'
+  simrsSyncFrequency   String   @default("SHIFT_BASED")
+  zeroDataRetention    Boolean  @default(true)
+  blockMedicalDiagnosis Boolean @default(true)
+  updatedAt            DateTime @updatedAt
+}
+
+model AiChatLog {
+  id          String   @id @default(uuid())
+  hospitalId  String
+  userId      String?
+  channel     String   // 'copilot' | 'patient_hub' | 'whatsapp'
+  prompt      String
+  reply       String
+  piiRedacted Boolean  @default(true)
+  createdAt   DateTime @default(now())
 }

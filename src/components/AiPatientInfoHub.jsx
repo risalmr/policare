@@ -567,7 +567,7 @@ export default function AiPatientInfoHub({ showToast }) {
       } else if (lower.includes('operasi') || lower.includes('puasa') || lower.includes('jadwal bedah')) {
         botReply = 'Halo! 🏥 Jadwal operasi elektif Anda terjadwal sesuai arahan dokter spesialis bedah. Harap pastikan instruksi puasa makan & minum dipatuhi mulai H-1 malam sebelum tindakan.';
       } else {
-        botReply = 'Halo! Terima kasih telah menghubungi Sinteta AI Companion RSUD Daya Kota Makassar. Mengenai "' + q + '", Anda dapat menanyakan posisi antrean Anda di poli, jadwal dokter, tarif lab, USG, operasi laser ambeien, maupun status obat farmasi.';
+        botReply = 'Halo! Terima kasih telah menghubungi Policare AI Companion RSUD Daya Kota Makassar. Mengenai "' + q + '", Anda dapat menanyakan posisi antrean Anda di poli, jadwal dokter, tarif lab, USG, operasi laser ambeien, maupun status obat farmasi.';
       }
 
       setChatLog(prev => [...prev, {
@@ -1145,7 +1145,7 @@ export default function AiPatientInfoHub({ showToast }) {
               <span className="ic" style={{ color: '#2563eb' }}>chat</span>
               <div className="card-title">Simulator Interaksi Pasien (WhatsApp &amp; Web Chatbot AI)</div>
             </div>
-            <div className="card-sub">Uji bagaimana Sinteta AI Companion merespons pertanyaan pasien publik &amp; status antrean SIMRS</div>
+            <div className="card-sub">Uji bagaimana Policare AI Companion merespons pertanyaan pasien publik &amp; status antrean SIMRS</div>
           </div>
           <div className="card-hd-r">
             <button
@@ -1231,7 +1231,7 @@ export default function AiPatientInfoHub({ showToast }) {
           {isAiThinking && (
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--t3)', fontSize: '11px', fontStyle: 'italic' }}>
               <span className="ic s" style={{ animation: 'spin 1s linear infinite' }}>sync</span>
-              Sinteta AI sedang mencari data di SIMRS RSUD Daya...
+              Policare AI sedang mencari data di SIMRS RSUD Daya...
             </div>
           )}
         </div>

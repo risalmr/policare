@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { PolicareApi } from '../services/policareApi';
 
 /* ─────────────────────────────────────────────────────────────────────────────
  *  RoleManagementScreen.jsx — Manajemen Pengguna, Role & Hak Akses
@@ -28,19 +29,22 @@ export default function RoleManagementScreen({
   const MODULES = [
     { id: 'radar', name: 'Voice & Feedback (Radar)', desc: 'Suara Pasien & Masukan Internal Nakes' },
     { id: 'crisis', name: 'Crisis Management Center', desc: 'Penanganan Isu Kritis & Notifikasi Mutu' },
-    { id: 'survey', name: 'Studio Riset (SKM Kemenkes)', desc: 'Survei Kepuasan & SKM Permenpan-RB' },
+    { id: 'survey', name: 'Studio Riset', desc: 'Survei Kepuasan & SKM Permenpan-RB' },
     { id: 'market', name: 'Intelijen Pasar & Tren', desc: 'Analisis Permintaan & Peluang RS' },
     { id: 'simrsFollowUp', name: 'Patient Relationship', desc: 'Sinkronisasi SIMRS & WhatsApp Follow-up' },
     { id: 'studio', name: 'Loyalty Program', desc: 'Rancang Program Loyalitas & Intervensi' },
     { id: 'community', name: 'Komunitas Pasien', desc: 'Manajemen Komunitas & Akuisisi Pasien' },
     { id: 'promotion', name: 'Promosi & Edukasi Medis', desc: 'Studio Konten, Edukasi Medis & Promo' },
-    { id: 'aiCompanion', name: 'AI Companion (Sinteta AI)', desc: 'Konfigurasi Persona & Knowledge Base' },
-    { id: 'roles', name: 'Pengaturan & Hak Akses', desc: 'Role Management & Sistem Konfigurasi' }
+    { id: 'aiCompanion', name: 'AI Companion (Policare AI)', desc: 'Konfigurasi Persona & Knowledge Base' },
+    { id: 'roles', name: 'Pengaturan & Hak Akses', desc: 'Role Management & Sistem Konfigurasi' },
+    { id: 'history', name: 'Riwayat Aktivitas', desc: 'Log Terpusat & Jejak Tindak Lanjut Lintas Modul' },
+    { id: 'bpjsGuard', name: 'BPJS Claim Guard', desc: 'Pre-Audit Klaim INA-CBG & Deteksi Anomali' },
+    { id: 'procurement', name: 'Pengadaan & Realisasi RBA', desc: 'Monitoring RBA BLUD, Pengadaan & Vendor' }
   ];
 
   // Access Levels Definition
   const ACCESS_LEVELS = {
-    ADMIN: { label: 'Admin (Penuh)', color: '#4f30db', bg: 'rgba(79,48,219,0.12)', icon: 'shield' },
+    ADMIN: { label: 'Admin (Penuh)', color: '#0F766E', bg: 'rgba(15,118,110,0.10)', icon: 'shield' },
     EDITOR: { label: 'Editor (Aksi)', color: '#0284c7', bg: 'rgba(2,132,199,0.12)', icon: 'edit' },
     VIEWER: { label: 'Viewer (Pantau)', color: '#059669', bg: 'rgba(5,150,105,0.12)', icon: 'visibility' },
     NO_ACCESS: { label: 'Terkunci', color: '#dc2626', bg: 'rgba(220,38,38,0.12)', icon: 'lock' }
@@ -51,7 +55,7 @@ export default function RoleManagementScreen({
     {
       id: 'superadmin',
       name: 'Super Admin (Instalasi IT & SIMRS)',
-      badgeColor: '#4f30db',
+      badgeColor: '#1D4ED8',
       userCount: 2,
       description: 'Akses teknis dan konfigurasi penuh terhadap seluruh modul, audit sistem, dan pengaturan hak akses RBAC.',
       permissions: {
@@ -64,13 +68,16 @@ export default function RoleManagementScreen({
         community: 'ADMIN',
         promotion: 'ADMIN',
         aiCompanion: 'ADMIN',
-        roles: 'ADMIN'
+        roles: 'ADMIN',
+        history: 'ADMIN',
+        bpjsGuard: 'ADMIN',
+        procurement: 'ADMIN'
       }
     },
     {
       id: 'direktur',
       name: 'Direktur Utama (Pimpinan RS)',
-      badgeColor: '#7c3aed',
+      badgeColor: '#0F766E',
       userCount: 2,
       description: 'Penerima dan pemonitor laporan akhir. Memiliki akses pantau (View) ke seluruh modul tanpa aksi eksekusi teknis operasional.',
       permissions: {
@@ -83,7 +90,10 @@ export default function RoleManagementScreen({
         community: 'VIEWER',
         promotion: 'VIEWER',
         aiCompanion: 'VIEWER',
-        roles: 'VIEWER'
+        roles: 'VIEWER',
+        history: 'VIEWER',
+        bpjsGuard: 'VIEWER',
+        procurement: 'VIEWER'
       }
     },
     {
@@ -102,7 +112,10 @@ export default function RoleManagementScreen({
         community: 'ADMIN',
         promotion: 'VIEWER',
         aiCompanion: 'ADMIN',
-        roles: 'VIEWER'
+        roles: 'VIEWER',
+        history: 'ADMIN',
+        bpjsGuard: 'VIEWER',
+        procurement: 'NO_ACCESS'
       }
     },
     {
@@ -121,7 +134,10 @@ export default function RoleManagementScreen({
         community: 'ADMIN',
         promotion: 'ADMIN',
         aiCompanion: 'EDITOR',
-        roles: 'NO_ACCESS'
+        roles: 'NO_ACCESS',
+        history: 'VIEWER',
+        bpjsGuard: 'NO_ACCESS',
+        procurement: 'NO_ACCESS'
       }
     },
     {
@@ -140,7 +156,10 @@ export default function RoleManagementScreen({
         community: 'NO_ACCESS',
         promotion: 'VIEWER',
         aiCompanion: 'VIEWER',
-        roles: 'NO_ACCESS'
+        roles: 'NO_ACCESS',
+        history: 'VIEWER',
+        bpjsGuard: 'ADMIN',
+        procurement: 'VIEWER'
       }
     }
   ];
@@ -164,7 +183,7 @@ export default function RoleManagementScreen({
       roleName: 'Super Admin (Instalasi IT & SIMRS)',
       status: 'Aktif',
       avatar: 'IH',
-      avatarColor: '#4f30db',
+      avatarColor: '#1D4ED8',
       lastActive: 'Online sekarang'
     },
     {
@@ -192,7 +211,7 @@ export default function RoleManagementScreen({
       roleName: 'Direktur / Pimpinan RS',
       status: 'Aktif',
       avatar: 'DR',
-      avatarColor: '#4f30db',
+      avatarColor: '#1D4ED8',
       lastActive: 'Hari ini, 08:30 WITA'
     },
     {
@@ -268,7 +287,7 @@ export default function RoleManagementScreen({
   const handleAddUser = (e) => {
     e.preventDefault();
     if (!newUserName.trim() || !newUserEmail.trim()) {
-      alert('Nama Lengkap dan Email wajib diisi!');
+      showToast('⚠️ Nama Lengkap dan Email wajib diisi!');
       return;
     }
 
@@ -291,6 +310,7 @@ export default function RoleManagementScreen({
     };
 
     setUsers([newUser, ...users]);
+    PolicareApi.createStaffUser(newUser);
     setRoles(prev => prev.map(r => r.id === selectedRole.id ? { ...r, userCount: r.userCount + 1 } : r));
 
     setIsAddUserModalOpen(false);
@@ -382,20 +402,17 @@ export default function RoleManagementScreen({
       {/* HEADER SCREEN */}
       <div className="ph">
         <div className="ph-text">
-          <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', background: 'rgba(79,48,219,0.1)', color: '#4f30db', padding: '3px 10px', borderRadius: '20px', fontSize: '11px', fontWeight: 700, marginBottom: '6px' }}>
-            <span className="ic s" style={{ fontSize: '14px' }}>admin_panel_settings</span> PENGATURAN SISTEM &amp; KEAMANAN
-          </div>
-          <h2>Manajemen Pengguna &amp; Hak Akses (Role Management)</h2>
+          <h2>Manajemen Pengguna &amp; Hak Akses</h2>
           <p>Atur hak akses pengguna rumah sakit (Yanmas/Humas, Direktur, Promkes &amp; Pemasaran, Komite Mutu) dengan tingkat izin Granular: <strong>Admin</strong>, <strong>Editor</strong>, dan <strong>Viewer</strong>.</p>
         </div>
         <div className="ph-act" style={{ display: 'flex', gap: '8px' }}>
           {!isReadOnly ? (
-            <button className="btn pri" onClick={() => setIsAddUserModalOpen(true)} style={{ background: '#4f30db' }}>
-              <span className="ic s">person_add</span> Tambah Pengguna Baru
+            <button type="button" className="btn pri" onClick={() => setIsAddUserModalOpen(true)}>
+              <span className="ic s" aria-hidden="true">person_add</span> Tambah Pengguna Baru
             </button>
           ) : (
             <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', padding: '6px 12px', background: 'var(--srf2)', border: '1px solid var(--line)', borderRadius: 'var(--r8)', fontSize: '11.5px', color: 'var(--t3)', fontWeight: 600 }}>
-              <span className="ic s" style={{ fontSize: '14px' }}>visibility</span> Mode Pantau (Read-Only)
+              <span className="ic s" aria-hidden="true" style={{ fontSize: '14px' }}>visibility</span> Mode Pantau (Read-Only)
             </div>
           )}
         </div>
@@ -414,7 +431,7 @@ export default function RoleManagementScreen({
       {/* METRIC KPI STRIP */}
       <div className="kstrip k4" style={{ marginBottom: '16px' }}>
         <div className="kcard kl">
-          <div className="kcard-ic"><span className="ic" style={{ color: '#4f30db' }}>badge</span></div>
+          <div className="kcard-ic"><span className="ic" style={{ color: '#1D4ED8' }}>badge</span></div>
           <div className="kcard-lbl">Total Role Terkonfigurasi</div>
           <div className="kcard-v">{roles.length} <small>Role</small></div>
           <div className="kcard-d up">Yanmas, Direksi, Promkes, Mutu</div>
@@ -440,7 +457,7 @@ export default function RoleManagementScreen({
       </div>
 
       {/* SUB-TABS NAVIGATION (RESPONSIVE SCROLLABLE) */}
-      <div className="tabs subtabs" style={{ display: 'flex', gap: '8px', marginBottom: '16px', borderBottom: '1.5px solid var(--line2)', paddingBottom: '8px', overflowX: 'auto', WebkitOverflowScrolling: 'touch' }}>
+      <div className="tabs subtabs" style={{ marginBottom: '16px', overflowX: 'auto', WebkitOverflowScrolling: 'touch' }}>
         {[
           { id: 'users',  label: `Daftar Pengguna (${users.length})`, icon: 'people' },
           { id: 'roles',  label: `Daftar Role & Deskripsi (${roles.length})`, icon: 'badge' },
@@ -448,16 +465,10 @@ export default function RoleManagementScreen({
         ].map(t => (
           <button
             key={t.id}
-            onClick={() => setActiveTab(t.id)}
-            style={{
-              padding: '8px 16px', borderRadius: '8px', border: 'none', cursor: 'pointer', fontSize: '13px', fontWeight: '600',
-              background: activeTab === t.id ? '#4f30db' : 'var(--srf)',
-              color: activeTab === t.id ? '#fff' : 'var(--t2)',
-              display: 'flex', alignItems: 'center', gap: '6px', transition: '.15s',
-              flexShrink: 0,
-              boxShadow: activeTab === t.id ? '0 2px 8px rgba(79, 48, 219, 0.25)' : 'none'
-            }}>
-            <span className="ic s" style={{ fontSize: '16px' }}>{t.icon}</span>{t.label}
+            type="button"
+            className={`tab ${activeTab === t.id ? 'on' : ''}`}
+            onClick={() => setActiveTab(t.id)}>
+            <span className="ic s" aria-hidden="true" style={{ fontSize: '15px' }}>{t.icon}</span>{t.label}
           </button>
         ))}
       </div>
@@ -474,7 +485,7 @@ export default function RoleManagementScreen({
             </div>
             {!isReadOnly && (
               <div className="card-hd-r">
-                <button className="btn pri sm" onClick={() => setIsAddUserModalOpen(true)} style={{ background: '#4f30db' }}>
+                <button className="btn pri sm" onClick={() => setIsAddUserModalOpen(true)} style={{ background: '#1D4ED8' }}>
                   <span className="ic s">person_add</span> + Tambah User
                 </button>
               </div>
@@ -500,7 +511,7 @@ export default function RoleManagementScreen({
                     <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
                       <div style={{
                         width: '34px', height: '34px', borderRadius: '50%',
-                        background: u.avatarColor || '#4f30db', color: '#fff',
+                        background: u.avatarColor || '#1D4ED8', color: '#fff',
                         display: 'flex', alignItems: 'center', justifyContent: 'center',
                         fontSize: '12px', fontWeight: 700
                       }}>
@@ -520,8 +531,8 @@ export default function RoleManagementScreen({
                   </td>
                   <td>
                     <span className="bdg" style={{
-                      background: u.roleId === 'direktur' ? '#ede9fe' : u.roleId === 'humas' ? '#e0f2fe' : u.roleId === 'promkes' ? '#ffedd5' : '#dcfce7',
-                      color: u.roleId === 'direktur' ? '#4f30db' : u.roleId === 'humas' ? '#0284c7' : u.roleId === 'promkes' ? '#ea580c' : '#059669',
+                      background: u.roleId === 'direktur' ? '#DBEAFE' : u.roleId === 'humas' ? '#e0f2fe' : u.roleId === 'promkes' ? '#ffedd5' : '#dcfce7',
+                      color: u.roleId === 'direktur' ? '#1D4ED8' : u.roleId === 'humas' ? '#0284c7' : u.roleId === 'promkes' ? '#ea580c' : '#059669',
                       fontWeight: 700, fontSize: '11px'
                     }}>
                       {u.roleName}
@@ -711,9 +722,9 @@ export default function RoleManagementScreen({
             overflow: 'hidden',
             animation: 'fadeup-demo .2s ease'
           }}>
-            <div style={{ padding: '16px 20px', background: '#ede9fe', borderBottom: '1px solid #ddd6fe', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+            <div style={{ padding: '16px 20px', background: '#DBEAFE', borderBottom: '1px solid #ddd6fe', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <span className="ic l" style={{ color: '#4f30db' }}>person_add</span>
+                <span className="ic l" style={{ color: '#1D4ED8' }}>person_add</span>
                 <div>
                   <h3 style={{ fontSize: '15px', fontWeight: 700, color: '#4338ca' }}>Tambah Pengguna Baru</h3>
                   <div style={{ fontSize: '11px', color: '#6d28d9' }}>Daftarkan personel RSUD Daya dan tetapkan hak akses modul</div>
@@ -803,7 +814,7 @@ export default function RoleManagementScreen({
 
               <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', marginTop: '8px', paddingTop: '12px', borderTop: '1px solid var(--line)' }}>
                 <button type="button" className="btn ghost" onClick={() => setIsAddUserModalOpen(false)}>Batal</button>
-                <button type="submit" className="btn pri" style={{ background: '#4f30db' }}>
+                <button type="submit" className="btn pri" style={{ background: '#1D4ED8' }}>
                   <span className="ic s">save</span> Simpan &amp; Beri Akses
                 </button>
               </div>
@@ -837,9 +848,9 @@ export default function RoleManagementScreen({
             overflow: 'hidden',
             animation: 'fadeup-demo .2s ease'
           }}>
-            <div style={{ padding: '16px 20px', background: '#ede9fe', borderBottom: '1px solid #ddd6fe', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+            <div style={{ padding: '16px 20px', background: '#DBEAFE', borderBottom: '1px solid #ddd6fe', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <span className="ic l" style={{ color: '#4f30db' }}>tune</span>
+                <span className="ic l" style={{ color: '#1D4ED8' }}>tune</span>
                 <div>
                   <h3 style={{ fontSize: '15px', fontWeight: 700, color: '#4338ca' }}>
                     Konfigurasi Izin Role: {selectedRoleForEdit.name}
@@ -870,8 +881,8 @@ export default function RoleManagementScreen({
                         style={{
                           padding: '6px 10px', borderRadius: '6px', fontSize: '11.5px', fontWeight: 700,
                           border: '1px solid var(--line2)',
-                          background: currentLevel === 'ADMIN' ? '#ede9fe' : currentLevel === 'EDITOR' ? '#e0f2fe' : currentLevel === 'VIEWER' ? '#d1fae5' : '#fee2e2',
-                          color: currentLevel === 'ADMIN' ? '#4f30db' : currentLevel === 'EDITOR' ? '#0284c7' : currentLevel === 'VIEWER' ? '#059669' : '#dc2626'
+                          background: currentLevel === 'ADMIN' ? '#DBEAFE' : currentLevel === 'EDITOR' ? '#e0f2fe' : currentLevel === 'VIEWER' ? '#d1fae5' : '#fee2e2',
+                          color: currentLevel === 'ADMIN' ? '#1D4ED8' : currentLevel === 'EDITOR' ? '#0284c7' : currentLevel === 'VIEWER' ? '#059669' : '#dc2626'
                         }}>
                         <option value="ADMIN">👑 Admin (Full Control)</option>
                         <option value="EDITOR">✍️ Editor / Operator</option>
@@ -885,7 +896,7 @@ export default function RoleManagementScreen({
 
               <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', marginTop: '10px', paddingTop: '12px', borderTop: '1px solid var(--line)' }}>
                 <button type="button" className="btn ghost" onClick={() => setIsEditRoleModalOpen(false)}>Batal</button>
-                <button type="submit" className="btn pri" style={{ background: '#4f30db' }}>
+                <button type="submit" className="btn pri" style={{ background: '#1D4ED8' }}>
                   <span className="ic s">save</span> Simpan Perubahan Izin
                 </button>
               </div>

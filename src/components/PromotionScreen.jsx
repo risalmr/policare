@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { PolicareApi } from '../services/policareApi';
 
 /* ─────────────────────────────────────────────────────────────────────────────
  *  PromotionScreen.jsx — Omnichannel Health Marketing & Content Co-Creation Hub
@@ -12,7 +13,7 @@ import { useState } from 'react';
  *  5. Performance Analytics: Literasi & Edukasi Pasien vs ROI Booking Promosi
  * ─────────────────────────────────────────────────────────────────────────────*/
 
-export default function PromotionScreen({ active, accessLevel = 'ADMIN' }) {
+export default function PromotionScreen({ active, accessLevel = 'ADMIN', showToast, onLogActivity }) {
   const isReadOnly = accessLevel === 'VIEWER';
   const [activeTab, setActiveTab] = useState('intelligence'); // 'intelligence' | 'studio' | 'calendar' | 'analytics'
   const [sectionFilter, setSectionFilter] = useState('ALL'); // 'ALL' | 'EDUCATION' | 'PROMOTION'
@@ -249,7 +250,7 @@ export default function PromotionScreen({ active, accessLevel = 'ADMIN' }) {
   // Validate & Publish
   const handlePublishContent = () => {
     if (!doctorApproval) {
-      alert('⚠️ Konten wajib mendapatkan verifikasi dokter (Doctor Validation) sebelum dipublikasikan!');
+      showToast?.('Verifikasi Dokter Diperlukan', 'Konten wajib mendapatkan verifikasi dokter (Doctor Validation) sebelum dipublikasikan.', 'warn');
       return;
     }
     const newCamp = {
@@ -269,7 +270,17 @@ export default function PromotionScreen({ active, accessLevel = 'ADMIN' }) {
     };
 
     setCampaigns(prev => [newCamp, ...prev]);
-    alert(`🎉 Konten ${generatedDraft.categoryType === 'education' ? 'Informasi & Edukasi Medis' : 'Promosi Layanan'} berhasil divalidasi & dipublikasikan!`);
+    PolicareApi.publishValidatedPromotion(newCamp);
+    onLogActivity?.({
+      type: 'outreach',
+      module: 'Promosi & Edukasi',
+      sourceTab: 'promotion',
+      title: `Publikasi ${generatedDraft.categoryType === 'education' ? 'Edukasi Medis' : 'Promosi'}: ${generatedDraft.title}`,
+      description: `Konten tervalidasi dokter dipublikasikan ke ${generatedDraft.channel}.`,
+      target: generatedDraft.targetAudience || 'Publik',
+      channel: generatedDraft.channel,
+    });
+    showToast?.('Konten Dipublikasikan', `Konten ${generatedDraft.categoryType === 'education' ? 'Informasi & Edukasi Medis' : 'Promosi Layanan'} berhasil divalidasi & dipublikasikan.`, 'success');
     setActiveTab('calendar');
   };
 
@@ -424,11 +435,11 @@ export default function PromotionScreen({ active, accessLevel = 'ADMIN' }) {
        * ═════════════════════════════════════════════════════════════════════*/}
       {activeTab === 'intelligence' && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-          <div className="card" style={{ background: 'linear-gradient(135deg, #1e293b 0%, #0f172a 100%)', color: '#fff', padding: '20px 24px' }}>
+          <div className="card" style={{ background: '#0F172A', color: '#fff', padding: '20px 24px', borderColor: '#1E293B' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '8px' }}>
               <span className="ic" style={{ color: '#38bdf8', fontSize: '24px' }}>psychology</span>
               <div>
-                <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 700, color: '#fff' }}>Sinteta Content Intelligence Engine</h3>
+                <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 700, color: '#fff' }}>Policare AI Content Intelligence Engine</h3>
                 <div style={{ fontSize: '12px', color: '#94a3b8' }}>
                   AI memilah sumber ide menjadi 2 jalur: <strong>Jalur Edukasi &amp; SOP Klinis</strong> (fokus literasi &amp; keselamatan pasien) dan <strong>Jalur Promosi Layanan</strong> (fokus konversi &amp; loyalitas).
                 </div>
@@ -593,7 +604,7 @@ export default function PromotionScreen({ active, accessLevel = 'ADMIN' }) {
 
               <div>
                 <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: 'var(--t2)', marginBottom: '4px' }}>
-                  PROMPT / INTRUKSI KONTEN UNTUK SINTETA AI ({contentCategory === 'education' ? 'MODE EDUKASI' : 'MODE PROMOSI'})
+                  PROMPT / INTRUKSI KONTEN UNTUK POLICARE AI ({contentCategory === 'education' ? 'MODE EDUKASI' : 'MODE PROMOSI'})
                 </label>
                 <textarea
                   rows="4"

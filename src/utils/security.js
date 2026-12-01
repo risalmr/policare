@@ -81,7 +81,7 @@ export const SecuritySession = {
 
   getToken() {
     try {
-      return sessionStorage.getItem(this.TOKEN_KEY) || 'SEC_TOKEN_RSUD_DAYA_ACTIVE';
+      return sessionStorage.getItem(this.TOKEN_KEY) || null;
     } catch {
       return null;
     }
@@ -91,6 +91,25 @@ export const SecuritySession = {
     try {
       sessionStorage.setItem(this.TOKEN_KEY, token);
     } catch {}
+  },
+
+  getUser() {
+    try {
+      const raw = sessionStorage.getItem(this.USER_KEY);
+      return raw ? JSON.parse(raw) : null;
+    } catch {
+      return null;
+    }
+  },
+
+  setUser(user) {
+    try {
+      sessionStorage.setItem(this.USER_KEY, JSON.stringify(user));
+    } catch {}
+  },
+
+  isAuthenticated() {
+    return Boolean(this.getToken() && this.getUser());
   },
 
   clearSession() {

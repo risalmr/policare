@@ -86,7 +86,7 @@ export default function BpjsClaimGuardScreen({ active, isPiiMasked = true }) {
     if (!selectedClaimForReview) return;
     setCustomIcd(selectedClaimForReview.primaryDiagnosis.suggestedIcd);
     setCustomIcdName(selectedClaimForReview.primaryDiagnosis.suggestedName);
-    setReviewNote(`Diselaraskan dengan rekomendasi Sinteta AI: ${selectedClaimForReview.primaryDiagnosis.suggestedIcd} (${selectedClaimForReview.primaryDiagnosis.suggestedName}). Bukti rekam medis valid.`);
+    setReviewNote(`Diselaraskan dengan rekomendasi Policare AI: ${selectedClaimForReview.primaryDiagnosis.suggestedIcd} (${selectedClaimForReview.primaryDiagnosis.suggestedName}). Bukti rekam medis valid.`);
     setSimulatedDocUpload(true);
   };
 
@@ -168,7 +168,7 @@ export default function BpjsClaimGuardScreen({ active, isPiiMasked = true }) {
       <div className="ph" style={{ marginBottom: '16px' }}>
         <div className="ph-text">
           <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', background: 'rgba(16,185,129,0.12)', color: '#10b981', padding: '3px 10px', borderRadius: '20px', fontSize: '11px', fontWeight: 700, marginBottom: '6px' }}>
-            <span className="ic s" style={{ fontSize: '14px' }}>verified_user</span> SINTETA BPJS CLAIM PRE-AUDIT &amp; INTEGRITY ENGINE
+            <span className="ic s" style={{ fontSize: '14px' }}>verified_user</span> POLICARE BPJS CLAIM PRE-AUDIT &amp; INTEGRITY ENGINE
           </div>
           <h2>Integritas Klaim &amp; Fraud Pre-Audit BPJS</h2>
           <p>Pre-audit otomatis berkas klaim INA-CBG sesuai Permenkes No. 16/2019 &amp; 26/2021 serta BAKB Kemenkes-BPJS untuk mencegah dispute, pending, dan denda audit fraud.</p>
@@ -397,7 +397,7 @@ export default function BpjsClaimGuardScreen({ active, isPiiMasked = true }) {
               {/* RIGHT COLUMN: Pre-Audit AI Intelligence & Koder Workspace */}
               <div style={{ padding: '20px', display: 'flex', flexDirection: 'column', gap: '14px', background: 'var(--bg2)' }}>
                 <div style={{ fontSize: '12px', fontWeight: 800, color: 'var(--t1)', textTransform: 'uppercase', letterSpacing: '0.5px', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                  <span className="ic s" style={{ color: '#10b981' }}>psychology</span> Rekomendasi Sinteta Pre-Audit
+                  <span className="ic s" style={{ color: '#10b981' }}>psychology</span> Rekomendasi Policare AI Pre-Audit
                 </div>
 
                 {/* Anomaly Detection Banner */}
@@ -425,7 +425,7 @@ export default function BpjsClaimGuardScreen({ active, isPiiMasked = true }) {
                 {/* AI Recommendation Box */}
                 <div style={{ padding: '14px', borderRadius: '10px', background: '#eff6ff', border: '1.5px solid #bfdbfe' }}>
                   <div style={{ fontWeight: 800, color: '#1e40af', fontSize: '12px', display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '6px' }}>
-                    <span className="ic s">lightbulb</span> REKOMENDASI PERBAIKAN SINTETA:
+                    <span className="ic s">lightbulb</span> REKOMENDASI PERBAIKAN POLICARE AI:
                   </div>
                   <div style={{ fontSize: '12px', color: '#1e3a8a', lineHeight: 1.5, marginBottom: '10px' }}>
                     {selectedClaimForReview.recommendation}
@@ -716,11 +716,11 @@ export default function BpjsClaimGuardScreen({ active, isPiiMasked = true }) {
        * ═════════════════════════════════════════════════════════════════════*/}
       {activeTab === 'patterns' && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-          <div className="card" style={{ background: 'linear-gradient(135deg, #0f172a 0%, #1e1b4b 100%)', color: '#fff', padding: '20px 24px' }}>
+          <div className="card" style={{ background: '#0F172A', color: '#fff', padding: '20px 24px' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '8px' }}>
               <span className="ic" style={{ color: '#38bdf8', fontSize: '28px' }}>travel_explore</span>
               <div>
-                <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 700, color: '#fff' }}>Sinteta AI 5-Pola Fraud &amp; Anomaly Detector Engine</h3>
+                <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 700, color: '#fff' }}>Policare AI 5-Pola Fraud &amp; Anomaly Detector Engine</h3>
                 <div style={{ fontSize: '12px', color: '#cbd5e1', marginTop: '2px' }}>
                   Deteksi otomatis berdasarkan standar Permenkes No. 16 Tahun 2019, Permenkes No. 26 Tahun 2021 &amp; Berita Acara Kesepakatan Bersama (BAKB) Kemenkes-BPJS.
                 </div>
@@ -834,7 +834,7 @@ export default function BpjsClaimGuardScreen({ active, isPiiMasked = true }) {
             <div className="card">
               <div className="card-hd">
                 <div className="card-hd-l">
-                  <div className="card-title">Dampak Penghematan Finansial RS dari Pre-Audit Sinteta</div>
+                  <div className="card-title">Dampak Penghematan Finansial RS dari Pre-Audit Policare AI</div>
                   <div className="card-sub">Estimasi rupiah klaim yang terselamatkan dari potensi dispute, pending berkas, dan penalti audit BPJS.</div>
                 </div>
               </div>
@@ -889,7 +889,7 @@ export default function BpjsClaimGuardScreen({ active, isPiiMasked = true }) {
                   <div style={{ fontSize: '42px', fontWeight: '800', color: '#10b981' }}>{claimAnalyticsSummary.disputeRatioCurrent}</div>
                   <div style={{ fontSize: '13px', fontWeight: '700', color: '#064e3b' }}>Rasio Dispute Klaim Rumah Sakit Saat Ini</div>
                   <div style={{ fontSize: '11px', color: 'var(--t3)', marginTop: '8px' }}>
-                    Turun signifikan dari <strong>{claimAnalyticsSummary.disputeRatioBefore}</strong> sebelum menggunakan Sinteta Pre-Audit Engine.
+                    Turun signifikan dari <strong>{claimAnalyticsSummary.disputeRatioBefore}</strong> sebelum menggunakan Policare AI Pre-Audit Engine.
                   </div>
                 </div>
               </div>

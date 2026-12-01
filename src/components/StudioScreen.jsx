@@ -3,9 +3,9 @@ import { PiiMasker } from '../utils/security';
 
 export default function StudioScreen({
   rules = {},
-  sintetaMessages = [],
-  onSendSintetaMessage,
-  onSelectSintetaPrompt,
+  policareAiMessages = [],
+  onSendPolicareAiMessage,
+  onSelectPolicareAiPrompt,
   onApplyAICampaign,
   onRulePointsChange,
   onSaveRulePoints,
@@ -15,11 +15,15 @@ export default function StudioScreen({
   onTriggerWhatsAppReminder,
   active,
   isPiiMasked = true,
-  accessLevel = 'ADMIN'
+  accessLevel = 'ADMIN',
+  showToast,
+  onLogActivity
 }) {
   const isReadOnly = accessLevel === 'VIEWER';
   // Main Studio Sections: 'design' | 'delivery' | 'active' | 'tiers' | 'ai'
   const [activeSection, setActiveSection] = useState('design');
+  const [silverBroadcastSent, setSilverBroadcastSent] = useState(false);
+  const [pausedProgramIds, setPausedProgramIds] = useState({});
 
   // Program Creator Modal/Form State
   const [showNewProgramForm, setShowNewProgramForm] = useState(false);
@@ -76,11 +80,11 @@ export default function StudioScreen({
   const handleBulkOutreachSubmit = () => {
     const selected = autopilotPatients.filter(p => p.selected);
     if (selected.length === 0) {
-      alert('Pilih minimal satu pasien untuk dikirimi outreach.');
+      showToast?.('Pilih Pasien', 'Pilih minimal satu pasien untuk dikirimi outreach.', 'warn');
       return;
     }
     if (!authorized) {
-      alert('Anda harus memberikan otorisasi medis sebelum mengirim pesan massal.');
+      showToast?.('Otorisasi Diperlukan', 'Anda harus memberikan otorisasi medis sebelum mengirim pesan massal.', 'warn');
       return;
     }
     selected.forEach(p => {
@@ -88,7 +92,16 @@ export default function StudioScreen({
         onTriggerWhatsAppReminder({ id: Date.now() + Math.random(), name: p.name, phone: p.phone, message: p.message });
       }
     });
-    alert(`Otorisasi sukses! ${selected.length} pesan outreach dikirim massal via WhatsApp.`);
+    onLogActivity?.({
+      type: 'outreach',
+      module: 'Loyalty Program',
+      sourceTab: 'studio',
+      title: `Outreach Massal Loyalty (${selected.length} Pasien)`,
+      description: `Mengirim pesan intervensi WhatsApp autopilot ke ${selected.length} pasien berisiko.`,
+      target: 'Pasien Loyalty',
+      channel: 'WhatsApp Gateway',
+    });
+    showToast?.('Outreach Terkirim', `${selected.length} pesan outreach dikirim massal via WhatsApp.`, 'success');
     setIsAutopilotModalOpen(false);
     setAuthorized(false);
   };
@@ -96,7 +109,7 @@ export default function StudioScreen({
   const handleCreateProgram = (e) => {
     e.preventDefault();
     if (!newTitle.trim() || !newDesc.trim()) {
-      alert('Nama program dan deskripsi wajib diisi!');
+      showToast?.('Data Belum Lengkap', 'Nama program dan deskripsi wajib diisi.', 'warn');
       return;
     }
 
@@ -115,7 +128,16 @@ export default function StudioScreen({
     };
 
     setCustomPrograms([...customPrograms, newProg]);
-    alert(`Program "${newTitle}" berhasil dibuat dan siap dieksekusi di Studio & Delivery!`);
+    onLogActivity?.({
+      type: 'survey',
+      module: 'Loyalty Program',
+      sourceTab: 'studio',
+      title: `Program Loyalitas Baru: ${newTitle}`,
+      description: `${newDesc} (Reward ${newPoints} poin · Target ${newTarget} pasien).`,
+      target: newCategory,
+      channel: 'Loyalty Studio',
+    });
+    showToast?.('Program Dibuat', `Program "${newTitle}" berhasil dibuat dan siap dieksekusi di Studio & Delivery.`, 'success');
     
     // Reset states
     setNewTitle('');
@@ -332,12 +354,12 @@ export default function StudioScreen({
       <div className="ai-strip" style={{ marginBottom: '14px' }}>
         <div className="ai-strip-av"><span className="ic l" style={{ color: '#fff' }}>smart_toy</span></div>
         <div className="ai-strip-text">
-          <strong>Sinteta AI Program Optimizer</strong>
+          <strong>Policare AI Program Optimizer</strong>
           <span>Berdasarkan data 1.248 member &amp; 4 jalur delivery, terdapat penurunan kepatuhan ANC T2 sebesar 8%. Rekomendasi: aktifkan jalur <strong>Risk-based Delivery</strong> dengan booster poin 300.</span>
         </div>
         <div className="ai-strip-actions">
           <button className="btn" style={{ background: 'rgba(255,255,255,.15)', borderColor: 'rgba(255,255,255,.25)', color: '#fff', fontSize: '12px' }} onClick={() => setActiveSection('delivery')}><span className="ic s">route</span>Buka Jalur Delivery</button>
-          <button className="btn" style={{ background: 'transparent', borderColor: 'rgba(255,255,255,.2)', color: 'rgba(255,255,255,.7)', fontSize: '12px' }} onClick={() => setActiveSection('ai')}><span className="ic s">chat</span>Tanya Sinteta</button>
+          <button className="btn" style={{ background: 'transparent', borderColor: 'rgba(255,255,255,.2)', color: 'rgba(255,255,255,.7)', fontSize: '12px' }} onClick={() => setActiveSection('ai')}><span className="ic s">chat</span>Tanya Policare AI</button>
         </div>
       </div>
 
@@ -359,7 +381,7 @@ export default function StudioScreen({
           <span className="ic s">layers</span> Tier Loyalitas &amp; Aturan Poin
         </button>
         <button className={`btn ${activeSection === 'ai' ? 'pri' : 'ghost'} sm`} onClick={() => setActiveSection('ai')} style={{ flexShrink: 0, borderRadius: 'var(--r10)', fontWeight: 600, background: activeSection === 'ai' ? 'var(--loy)' : 'var(--srf)', borderColor: activeSection === 'ai' ? 'var(--loy)' : 'var(--line)' }}>
-          <span className="ic s">chat</span> Tanya Sinteta AI
+          <span className="ic s">chat</span> Tanya Policare AI
         </button>
       </div>
 
@@ -414,9 +436,9 @@ export default function StudioScreen({
                             if (onRulePointsChange) onRulePointsChange(item.key, e.target.value);
                           }
                         }} style={{ flex: 1, minWidth: '100px', accentColor: 'var(--loy)' }} />
-                        <button className="btn loy xs" onClick={() => {
+                        <button type="button" className="btn loy xs" onClick={() => {
                           if (item.isCustom) {
-                            alert(`Program kustom "${item.title}" dengan reward ${ruleData.points} Poin disimpan!`);
+                            showToast?.('Program Diaktifkan', `Program kustom "${item.title}" dengan reward ${ruleData.points} Poin disimpan.`, 'success');
                           } else {
                             if (onSaveRulePoints) onSaveRulePoints(item.key);
                           }
@@ -437,7 +459,7 @@ export default function StudioScreen({
           {/* RIGHT COL: WHY THIS SUGGESTION & REACTIVE ROI SIMULATOR */}
           <div className="col">
             <div className="card">
-              <div className="card-hd"><div className="card-hd-l"><div className="card-title">Rasional Intervensi AI</div><div className="card-sub">Alasan Sinteta memilih program ini</div></div></div>
+              <div className="card-hd"><div className="card-hd-l"><div className="card-title">Rasional Intervensi AI</div><div className="card-sub">Alasan Policare AI memilih program ini</div></div></div>
               <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
                 <div style={{ display: 'flex', gap: '10px', padding: '10px 12px', borderRadius: 'var(--r8)', background: 'var(--srf2)', border: '1px solid var(--line)' }}><div style={{ width: '32px', height: '32px', borderRadius: '50%', background: 'var(--loy-s)', color: 'var(--loy)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}><span className="ic s">trending_down</span></div><div><div style={{ fontSize: '12px', fontWeight: '600', color: 'var(--t1)' }}>Adherence ANC T2 turun 8%</div><div style={{ fontSize: '11.5px', color: 'var(--t3)', marginTop: '1px' }}>67 pasien berisiko tidak melanjutkan ke T3</div></div></div>
                 <div style={{ display: 'flex', gap: '10px', padding: '10px 12px', borderRadius: 'var(--r8)', background: 'var(--srf2)', border: '1px solid var(--line)' }}><div style={{ width: '32px', height: '32px', borderRadius: '50%', background: 'var(--blue-s)', color: 'var(--blue)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}><span className="ic s">hub</span></div><div><div style={{ fontSize: '12px', fontWeight: '600', color: 'var(--t1)' }}>Komunitas bumil sangat aktif bulan ini</div><div style={{ fontSize: '11.5px', color: 'var(--t3)', marginTop: '1px' }}>Momentum tepat untuk referral campaign</div></div></div>
@@ -506,7 +528,7 @@ export default function StudioScreen({
               <div className="lane-ic" style={{ background: 'var(--red-s)' }}><span className="ic" style={{ color: 'var(--red)' }}>person_alert</span></div>
               <div style={{ flex: 1, minWidth: 0 }}>
                 <div className="lane-title">1. Risk-based Delivery</div>
-                <div className="lane-desc">Pasien terdeteksi berisiko dropout oleh Sinteta AI (Missed visits, keluhan, komplikasi)</div>
+                <div className="lane-desc">Pasien terdeteksi berisiko dropout oleh Policare AI (Missed visits, keluhan, komplikasi)</div>
               </div>
               <div className="lane-badge"><span className="bdg r"><span className="pdot"></span>7 Pasien Kritis</span></div>
               <span className="ic s lane-toggle">{openLanes['lane-risk'] ? 'expand_less' : 'expand_more'}</span>
@@ -581,8 +603,26 @@ export default function StudioScreen({
             {openLanes['lane-ref'] && (
               <div className="lane-body">
                 <div className="ab b"><div className="ab-hd"><span className="ic s">smart_toy</span>Segmen Aktif: Silver to Gold Upgrade</div><div className="ab-body">23 pasien Silver mendekati threshold Gold. Targetkan dengan broadcast reminder + voucher konsultasi laktasi gratis untuk mendorong kunjungan berikutnya.</div></div>
-                <div style={{ display: 'flex', gap: '10px', marginTop: '12px' }}>
-                  <button className="btn pri sm" onClick={() => alert('Broadcast WhatsApp terkirim ke 23 Pasien Silver!')}><span className="ic s">send</span>Kirim Broadcast ke 23 Pasien</button>
+                <div style={{ display: 'flex', gap: '10px', marginTop: '12px', alignItems: 'center' }}>
+                  {silverBroadcastSent ? (
+                    <span className="bdg g">
+                      <span className="ic s" aria-hidden="true">check_circle</span> Broadcast Terkirim ke 23 Pasien Silver
+                    </span>
+                  ) : !isReadOnly ? (
+                    <button type="button" className="btn pri sm" onClick={() => {
+                      setSilverBroadcastSent(true);
+                      onLogActivity?.({
+                        type: 'outreach',
+                        module: 'Loyalty Program',
+                        sourceTab: 'studio',
+                        title: 'Broadcast Segmen Silver to Gold (23 Pasien)',
+                        description: 'Mengirim reminder kunjungan & voucher konsultasi laktasi via WhatsApp.',
+                        target: '23 Pasien Silver',
+                        channel: 'WhatsApp Gateway',
+                      });
+                      showToast?.('Broadcast Terkirim', 'Broadcast WhatsApp berhasil dikirim ke 23 Pasien Silver.', 'success');
+                    }}><span className="ic s" aria-hidden="true">send</span>Kirim Broadcast ke 23 Pasien</button>
+                  ) : null}
                 </div>
               </div>
             )}
@@ -687,12 +727,26 @@ export default function StudioScreen({
                   </td>
                   <td>{prog.pointsSpent}</td>
                   <td>
-                    <span className="bdg g"><span className="pdot"></span>{prog.status}</span>
+                    {pausedProgramIds[prog.id] ? (
+                      <span className="bdg a">Dijeda</span>
+                    ) : (
+                      <span className="bdg g"><span className="pdot"></span>{prog.status}</span>
+                    )}
                   </td>
                   <td>
-                    <button className="btn ghost xs" onClick={() => alert(`Pengaturan program ${prog.title} dibuka.`)}>
-                      Kelola
-                    </button>
+                    {!isReadOnly && (
+                      <button type="button" className="btn ghost xs" onClick={() => {
+                        const nextPaused = !pausedProgramIds[prog.id];
+                        setPausedProgramIds(prev => ({ ...prev, [prog.id]: nextPaused }));
+                        showToast?.(
+                          nextPaused ? 'Program Dijeda' : 'Program Diaktifkan',
+                          `${prog.title} ${nextPaused ? 'dijeda sementara' : 'kembali berjalan'}.`,
+                          nextPaused ? 'info' : 'success'
+                        );
+                      }}>
+                        {pausedProgramIds[prog.id] ? 'Aktifkan' : 'Jeda'}
+                      </button>
+                    )}
                   </td>
                 </tr>
               ))}
@@ -766,21 +820,21 @@ export default function StudioScreen({
       )}
 
       {/* ══════════════════════════════════════════════════════════════════════════ */}
-      {/* ── SECTION 5: TANYA SINTETA AI (COPILOT) ── */}
+      {/* ── SECTION 5: TANYA POLICARE AI (COPILOT) ── */}
       {/* ══════════════════════════════════════════════════════════════════════════ */}
       {activeSection === 'ai' && (
         <div className="card">
           <div className="card-hd">
             <div className="card-hd-l">
               <div className="card-title" style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                <span className="ic s" style={{ color: 'var(--loy)' }}>smart_toy</span> Tanya Sinteta AI Program Copilot
+                <span className="ic s" style={{ color: 'var(--loy)' }}>smart_toy</span> Tanya Policare AI Program Copilot
               </div>
               <div className="card-sub">Konsultasikan strategi retensi pasien, simulasi budget poin, dan formulasi pesan outreach</div>
             </div>
           </div>
 
           <div style={{ maxHeight: '320px', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '10px', padding: '12px', background: 'var(--srf2)', borderRadius: 'var(--r10)', marginBottom: '14px' }}>
-            {sintetaMessages.map((msg, idx) => (
+            {policareAiMessages.map((msg, idx) => (
               <div key={idx} style={{ display: 'flex', justifyContent: msg.sender === 'user' ? 'flex-end' : 'flex-start' }}>
                 <div style={{
                   maxWidth: '75%',
@@ -801,13 +855,13 @@ export default function StudioScreen({
 
           {/* PROMPT SUGGESTIONS */}
           <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', marginBottom: '10px' }}>
-            <button className="btn ghost xs" onClick={() => onSelectSintetaPrompt && onSelectSintetaPrompt('Bagaimana cara menaikkan adherence ANC trimester 2?')}>
+            <button className="btn ghost xs" onClick={() => onSelectPolicareAiPrompt && onSelectPolicareAiPrompt('Bagaimana cara menaikkan adherence ANC trimester 2?')}>
               💡 Naikkan adherence ANC T2
             </button>
-            <button className="btn ghost xs" onClick={() => onSelectSintetaPrompt && onSelectSintetaPrompt('Berapa budget poin bulanan yang ideal?')}>
+            <button className="btn ghost xs" onClick={() => onSelectPolicareAiPrompt && onSelectPolicareAiPrompt('Berapa budget poin bulanan yang ideal?')}>
               💰 Hitung budget poin bulanan
             </button>
-            <button className="btn ghost xs" onClick={() => onSelectSintetaPrompt && onSelectSintetaPrompt('Buat pesan outreach untuk pasien missed appointment')}>
+            <button className="btn ghost xs" onClick={() => onSelectPolicareAiPrompt && onSelectPolicareAiPrompt('Buat pesan outreach untuk pasien missed appointment')}>
               ✉️ Draf pesan WhatsApp outreach
             </button>
           </div>
@@ -815,20 +869,20 @@ export default function StudioScreen({
           <div style={{ display: 'flex', gap: '8px' }}>
             <input
               type="text"
-              id="sinteta-chat-input"
-              placeholder="Ketik pertanyaan untuk Sinteta AI..."
+              id="policare-ai-chat-input"
+              placeholder="Ketik pertanyaan untuk Policare AI..."
               onKeyDown={(e) => {
                 if (e.key === 'Enter' && e.target.value) {
-                  if (onSendSintetaMessage) onSendSintetaMessage(e.target.value);
+                  if (onSendPolicareAiMessage) onSendPolicareAiMessage(e.target.value);
                   e.target.value = '';
                 }
               }}
               style={{ flex: 1, padding: '10px 12px', borderRadius: 'var(--r8)', border: '1px solid var(--line)', fontSize: '13px' }}
             />
             <button className="btn loy" onClick={() => {
-              const input = document.getElementById('sinteta-chat-input');
+              const input = document.getElementById('policare-ai-chat-input');
               if (input && input.value) {
-                if (onSendSintetaMessage) onSendSintetaMessage(input.value);
+                if (onSendPolicareAiMessage) onSendPolicareAiMessage(input.value);
                 input.value = '';
               }
             }}>

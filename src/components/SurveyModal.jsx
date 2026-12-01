@@ -1,6 +1,7 @@
 import { useState } from 'react';
+import { PolicareApi } from '../services/policareApi';
 
-export default function SurveyModal({ isOpen, onClose, onSurveyCreated, API_URL }) {
+export default function SurveyModal({ isOpen, onClose, onSurveyCreated, showToast }) {
   const [activeStep, setActiveStep] = useState(1);
   const [name, setName] = useState('');
   const [goal, setGoal] = useState('');
@@ -33,7 +34,7 @@ export default function SurveyModal({ isOpen, onClose, onSurveyCreated, API_URL 
   const handleNext = async () => {
     if (activeStep === 1) {
       if (!name.trim()) {
-        alert('Nama survey harus diisi!');
+        showToast?.('Data Belum Lengkap', 'Nama survey harus diisi!', 'warn');
         return;
       }
       setActiveStep(2);
@@ -51,20 +52,10 @@ export default function SurveyModal({ isOpen, onClose, onSurveyCreated, API_URL 
         questionnaireLink: (questionnaireType === 'GForm' || questionnaireType === 'Typeform') ? externalLink : (questionnaireType === 'Upload' && uploadedFile ? uploadedFile.name : ''),
         customQuestions: questionnaireType === 'Kustom' ? customQuestions : []
       };
-      try {
-        const res = await fetch(`${API_URL}/api/surveys`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload)
-        });
-        if (res.ok) {
-          onSurveyCreated();
-          setActiveStep(5);
-        } else {
-          alert('Gagal membuat survey.');
-        }
-      } catch (err) {
-        alert('Gagal menyambung ke API Server.');
+      const res = await PolicareApi.createSurvey(payload);
+      if (res.success) {
+        onSurveyCreated?.(res.data || payload);
+        setActiveStep(5);
       }
     } else if (activeStep === 5) {
       setActiveStep(6);
@@ -104,7 +95,7 @@ export default function SurveyModal({ isOpen, onClose, onSurveyCreated, API_URL 
 
   const addCustomQuestion = () => {
     if (customQuestions.length >= 10) {
-      alert('Maksimal 10 pertanyaan untuk form kustom!');
+      showToast?.('Batas Maksimal', 'Maksimal 10 pertanyaan untuk form kustom!', 'warn');
       return;
     }
     const newId = customQuestions.length > 0 ? Math.max(...customQuestions.map(q => q.id)) + 1 : 1;
@@ -481,7 +472,7 @@ export default function SurveyModal({ isOpen, onClose, onSurveyCreated, API_URL 
               <button
                 type="button"
                 className="btn pri sm"
-                onClick={() => alert(`🖨️ Menyiapkan cetak Standee Barcode Meja untuk ${selectedLocations.length} titik lokasi.`)}
+                onClick={() => showToast?.('Cetak Barcode Meja', `Menyiapkan cetak Standee Barcode Meja untuk ${selectedLocations.length} titik lokasi.`, 'info')}
                 style={{ background: '#10b981', fontSize: '11px' }}>
                 <span className="ic s">print</span> Cetak Barcode Meja
               </button>
@@ -509,7 +500,7 @@ export default function SurveyModal({ isOpen, onClose, onSurveyCreated, API_URL 
               <div style={{ textAlign: 'center', marginBottom: '14px' }}>
                 <span className="ic l" style={{ color: 'var(--blue)', fontSize: '32px' }}>analytics</span>
                 <div style={{ fontSize: '14px', fontWeight: '700', color: 'var(--t1)', marginTop: '6px' }}>{name ? `Laporan ${name}` : 'Laporan Survey Layanan'}</div>
-                <div style={{ fontSize: '11px', color: 'var(--t3)', marginTop: '2px' }}>Dihasilkan secara otomatis oleh Sinteta AI</div>
+                <div style={{ fontSize: '11px', color: 'var(--t3)', marginTop: '2px' }}>Dihasilkan secara otomatis oleh Policare AI</div>
               </div>
               <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', fontSize: '12px', color: 'var(--t2)' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between' }}><span>Segment Terpilih:</span><strong>{segment}</strong></div>
@@ -518,7 +509,7 @@ export default function SurveyModal({ isOpen, onClose, onSurveyCreated, API_URL 
                 <div style={{ display: 'flex', justifyContent: 'space-between' }}><span>Rekomendasi AI:</span><strong style={{ color: 'var(--blue)' }}>Tingkatkan staf apotek di jam sibuk</strong></div>
               </div>
             </div>
-            <button className="btn loy" style={{ width: '100%', justifyContent: 'center', marginTop: '4px' }} onClick={() => alert('Laporan Survey PDF berhasil diunduh!')}><span className="ic s">download</span>Unduh Laporan (PDF)</button>
+            <button className="btn loy" style={{ width: '100%', justifyContent: 'center', marginTop: '4px' }} onClick={() => showToast?.('Laporan Diunduh', 'Laporan Survey PDF berhasil diunduh!', 'success')}><span className="ic s">download</span>Unduh Laporan (PDF)</button>
           </div>
         )}
 

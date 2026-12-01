@@ -29,7 +29,7 @@ function terbilang(n) {
   return '';
 }
 
-export default function ProcurementScreen({ active }) {
+export default function ProcurementScreen({ active, showToast }) {
   // Main Top View: 'rba' (Lampiran 2), 'pengadaan' (Lampiran 3), 'dashboard' (Lampiran 4), 'master' (Lampiran 1)
   const [mainTab, setMainTab] = useState('rba');
   const [adminMenuOpen, setAdminMenuOpen] = useState(false);
@@ -400,7 +400,7 @@ export default function ProcurementScreen({ active }) {
 
   const handleAddNewRole = () => {
     if (!newRoleForm.title || !newRoleForm.nama) {
-      alert('Mohon isi Judul Role dan Nama Pejabat.');
+      showToast?.('Pengadaan & RBA', 'Mohon isi Judul Role dan Nama Pejabat.', 'info');
       return;
     }
     const newId = `SIG-00${masterData.signers.length + 1}`;
@@ -450,7 +450,7 @@ export default function ProcurementScreen({ active }) {
 
   const handleSaveVendor = () => {
     if (!vendorForm.nama) {
-      alert('Nama perusahaan vendor wajib diisi.');
+      showToast?.('Pengadaan & RBA', 'Nama perusahaan vendor wajib diisi.', 'info');
       return;
     }
     if (editingVendorId) {
@@ -1473,7 +1473,7 @@ export default function ProcurementScreen({ active }) {
   // External Attachments Handlers
   const handleAddExternalAttachment = (paketId) => {
     if (!newAttachmentForm.nama.trim()) {
-      alert('Nama dokumen lampiran wajib diisi.');
+      showToast?.('Pengadaan & RBA', 'Nama dokumen lampiran wajib diisi.', 'info');
       return;
     }
     const newAtt = {
@@ -1501,7 +1501,7 @@ export default function ProcurementScreen({ active }) {
   // Custom Account Handlers (History Persistence)
   const handleSaveCustomAccount = () => {
     if (!newAccountForm.kode.trim() || !newAccountForm.uraian.trim()) {
-      alert('Kode Rekening dan Uraian Pekerjaan wajib diisi.');
+      showToast?.('Pengadaan & RBA', 'Kode Rekening dan Uraian Pekerjaan wajib diisi.', 'info');
       return;
     }
     setSavedCustomAccounts((prev) => [
@@ -1582,7 +1582,7 @@ export default function ProcurementScreen({ active }) {
     if (items.length > 0) {
       setParsedExcelItems(items);
     } else {
-      alert('Format teks Excel tidak dikenali. Ganti pisahan kolom dengan Tab (Ctrl+C dari Excel).');
+      showToast?.('Pengadaan & RBA', 'Format teks Excel tidak dikenali. Ganti pisahan kolom dengan Tab (Ctrl+C dari Excel).', 'info');
     }
   };
 
@@ -1597,7 +1597,7 @@ export default function ProcurementScreen({ active }) {
     setIsExcelModalOpen(false);
     setRawPastedText('');
     setParsedExcelItems([]);
-    alert(`Berhasil memasukkan ${parsedExcelItems.length} item penawaran ke dalam sistem!`);
+    showToast?.('Pengadaan & RBA', `Berhasil memasukkan ${parsedExcelItems.length} item penawaran ke dalam sistem!`, 'info');
   };
 
   const addItem = () =>
@@ -1640,11 +1640,11 @@ export default function ProcurementScreen({ active }) {
 
   const submitNew = () => {
     if (!newForm.namaPaket.trim()) {
-      alert('Nama Paket wajib diisi.');
+      showToast?.('Pengadaan & RBA', 'Nama Paket wajib diisi.', 'info');
       return;
     }
     if (!newForm.penyedia.trim()) {
-      alert('Vendor/Penyedia wajib diisi.');
+      showToast?.('Pengadaan & RBA', 'Vendor/Penyedia wajib diisi.', 'info');
       return;
     }
     const id = 'PKT-2026-' + String(pakets.length + 1).padStart(3, '0');
@@ -1760,8 +1760,7 @@ export default function ProcurementScreen({ active }) {
                 display: 'flex', alignItems: 'center', gap: 6,
                 padding: '8px 14px', borderRadius: 8, border: 'none', cursor: 'pointer',
                 fontSize: 12, fontWeight: 800, transition: '.15s',
-                background: 'linear-gradient(135deg, #10b981 0%, #059669 100%)', color: '#ffffff',
-                boxShadow: '0 2px 6px rgba(16, 185, 129, 0.35)',
+                background: '#065F46', color: '#ffffff',
               }}
             >
               <span className="ic s" style={{ fontSize: 18 }}>file_download</span>
@@ -1866,7 +1865,7 @@ export default function ProcurementScreen({ active }) {
           {/* ── TOP KPI STRIP ─────────────────────────────────────────────── */}
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 14 }}>
             {/* 1. Target RBA */}
-            <div className="card" style={{ padding: '18px 20px', background: 'linear-gradient(135deg, #0055D4 0%, #1e40af 100%)', color: '#fff', borderRadius: 14 }}>
+            <div className="card" style={{ padding: '18px 20px', background: '#1D4ED8', color: '#fff', borderRadius: 14 }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
                 <div>
                   <div style={{ fontSize: 10, textTransform: 'uppercase', letterSpacing: 1, opacity: 0.8, fontWeight: 700, marginBottom: 6 }}>
@@ -1981,7 +1980,7 @@ export default function ProcurementScreen({ active }) {
                   <div key={s.n} style={{ textAlign: 'center' }}>
                     <div style={{
                       height: 52,
-                      background: `linear-gradient(180deg, ${s.col}22 0%, ${s.col}11 100%)`,
+                      background: `${s.col}16`,
                       border: `2px solid ${s.col}44`,
                       borderRadius: 10,
                       display: 'flex',
@@ -2044,7 +2043,7 @@ export default function ProcurementScreen({ active }) {
                 <div style={{ height: 8, background: '#dbeafe', borderRadius: 4, overflow: 'hidden' }}>
                   <div style={{
                     width: `${Math.min((() => { const t = activeRbaList.filter(r => r.kategori === 'Barang').reduce((s, r) => s + (rbaActiveVersion === 'perubahan' ? r.paguPerubahan : r.paguPokok), 0); return t > 0 ? (totalNilaiBarang / t) * 100 : 0; })(), 100)}%`,
-                    height: '100%', background: 'linear-gradient(90deg, #3b82f6, #1e40af)', borderRadius: 4, transition: '1s'
+                    height: '100%', background: '#1D4ED8', borderRadius: 4, transition: '1s'
                   }} />
                 </div>
               </div>
@@ -2086,7 +2085,7 @@ export default function ProcurementScreen({ active }) {
                 <div style={{ height: 8, background: '#f3e8ff', borderRadius: 4, overflow: 'hidden' }}>
                   <div style={{
                     width: `${Math.min((() => { const t = activeRbaList.filter(r => r.kategori === 'Jasa').reduce((s, r) => s + (rbaActiveVersion === 'perubahan' ? r.paguPerubahan : r.paguPokok), 0); return t > 0 ? (totalNilaiJasa / t) * 100 : 0; })(), 100)}%`,
-                    height: '100%', background: 'linear-gradient(90deg, #a78bfa, #7c3aed)', borderRadius: 4, transition: '1s'
+                    height: '100%', background: '#0F766E', borderRadius: 4, transition: '1s'
                   }} />
                 </div>
               </div>
@@ -2483,7 +2482,7 @@ export default function ProcurementScreen({ active }) {
               <div style={{ overflowX: 'auto' }}>
                 <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12 }}>
                   <thead>
-                    <tr style={{ background: 'linear-gradient(90deg,#0055D4,#1e40af)', color: '#fff', textAlign: 'left' }}>
+                    <tr style={{ background: '#1D4ED8', color: '#fff', textAlign: 'left' }}>
                       <th style={{ padding: '10px 8px', width: 28, borderRadius: '8px 0 0 0' }}></th>
                       <th style={{ padding: '10px 8px' }}>Kode Rekening Belanja (DPA)</th>
                       <th style={{ padding: '10px 8px', minWidth: 200 }}>Uraian Kegiatan Belanja</th>
@@ -2590,7 +2589,7 @@ export default function ProcurementScreen({ active }) {
                 <h3 style={{ fontSize: 13, fontWeight: 800, margin: 0 }}>Database Rekanan &amp; Vendor Penyedia</h3>
                 <p style={{ fontSize: 11, color: 'var(--t3)', margin: '2px 0 0 0' }}>Master vendor rekanan untuk SPK, BAST, dan kuitansi pembayaran.</p>
               </div>
-              <button className="btn" onClick={handleOpenAddVendor} style={{ background: 'linear-gradient(135deg,#10b981,#059669)', color: '#fff', border: 'none', fontWeight: 700, borderRadius: 7, padding: '6px 12px', display: 'flex', alignItems: 'center', gap: 5, cursor: 'pointer', fontSize: 11 }}>
+              <button className="btn" onClick={handleOpenAddVendor} style={{ background: '#065F46', color: '#fff', border: 'none', fontWeight: 700, borderRadius: 7, padding: '6px 12px', display: 'flex', alignItems: 'center', gap: 5, cursor: 'pointer', fontSize: 11 }}>
                 <span className="ic s">storefront</span> + Tambah Vendor
               </button>
             </div>
@@ -2640,10 +2639,10 @@ export default function ProcurementScreen({ active }) {
                 <p style={{ fontSize: 11, color: 'var(--t3)', margin: '2px 0 0 0' }}>Role pejabat yang terlibat dalam pengesahan dokumen pengadaan.</p>
               </div>
               <div style={{ display: 'flex', gap: 8 }}>
-                <button className="btn" onClick={() => setIsAddRoleModalOpen(true)} style={{ background: 'linear-gradient(135deg,#3b82f6,#2563eb)', color: '#fff', border: 'none', fontWeight: 700, borderRadius: 7, padding: '6px 12px', display: 'flex', alignItems: 'center', gap: 5, cursor: 'pointer', fontSize: 11 }}>
+                <button className="btn" onClick={() => setIsAddRoleModalOpen(true)} style={{ background: '#1D4ED8', color: '#fff', border: 'none', fontWeight: 700, borderRadius: 7, padding: '6px 12px', display: 'flex', alignItems: 'center', gap: 5, cursor: 'pointer', fontSize: 11 }}>
                   <span className="ic s">person_add</span> + Tambah Role
                 </button>
-                <button className="btn pri" style={{ fontSize: 11, padding: '6px 12px' }} onClick={() => alert('Tersimpan otomatis!')}>
+                <button className="btn pri" style={{ fontSize: 11, padding: '6px 12px' }} onClick={() => showToast?.('Pengadaan & RBA', 'Tersimpan otomatis!', 'info')}>
                   <span className="ic s">save</span> Simpan
                 </button>
               </div>
@@ -3070,7 +3069,7 @@ export default function ProcurementScreen({ active }) {
               return (
                 <div
                   style={{
-                    background: 'linear-gradient(135deg, #f0fdf4 0%, #dcfce7 100%)',
+                    background: '#F0FDF4',
                     border: '1.5px solid #86efac',
                     borderRadius: 12,
                     padding: '12px 18px',
@@ -3207,7 +3206,7 @@ export default function ProcurementScreen({ active }) {
                         />
                       </div>
                       <button
-                        onClick={() => alert('Metadata dokumen legalitas berhasil diperbarui ke sistem!')}
+                        onClick={() => showToast?.('Pengadaan & RBA', 'Metadata dokumen legalitas berhasil diperbarui ke sistem!', 'info')}
                         style={{ padding: '8px 16px', borderRadius: 6, border: 'none', background: '#1e3a8a', color: '#fff', fontSize: 11.5, fontWeight: 800, cursor: 'pointer', marginTop: 4 }}
                       >
                         Simpan Perubahan Metadata
@@ -3243,7 +3242,7 @@ export default function ProcurementScreen({ active }) {
                                   nomorSurat: rbaAttachMeta.dpaNomor
                                 }
                               ]);
-                              alert(`File ${f.name} berhasil diunggah sebagai lampiran RBA!`);
+                              showToast?.('Pengadaan & RBA', `File ${f.name} berhasil diunggah sebagai lampiran RBA!`, 'info');
                             }
                           }}
                         />
@@ -3266,7 +3265,7 @@ export default function ProcurementScreen({ active }) {
                             </div>
                           </div>
                           <div style={{ display: 'flex', gap: 6, flexShrink: 0 }}>
-                            <button onClick={() => alert(`Membuka pratinjau dokumen: ${att.nama}`)} style={{ padding: '4px 8px', borderRadius: 4, border: '1px solid var(--line)', background: '#fff', fontSize: 10.5, fontWeight: 700, cursor: 'pointer' }}>Lihat</button>
+                            <button onClick={() => showToast?.('Pengadaan & RBA', `Membuka pratinjau dokumen: ${att.nama}`, 'info')} style={{ padding: '4px 8px', borderRadius: 4, border: '1px solid var(--line)', background: '#fff', fontSize: 10.5, fontWeight: 700, cursor: 'pointer' }}>Lihat</button>
                             <button onClick={() => setRbaAttachments(p => p.filter(x => x.id !== att.id))} style={{ padding: '4px 8px', borderRadius: 4, border: 'none', background: '#fee2e2', color: '#dc2626', fontSize: 10.5, fontWeight: 700, cursor: 'pointer' }}>✕</button>
                           </div>
                         </div>
@@ -3307,7 +3306,7 @@ export default function ProcurementScreen({ active }) {
                     </div>
                     <div style={{ display: 'flex', gap: 8 }}>
                       <button
-                        onClick={() => alert('Mengunduh Template Standar Excel RBA Puskesmas Tamalanrea TA 2026 (.xlsx)...')}
+                        onClick={() => showToast?.('Pengadaan & RBA', 'Mengunduh Template Standar Excel RBA Puskesmas Tamalanrea TA 2026 (.xlsx)...', 'info')}
                         style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '7px 14px', borderRadius: 6, border: '1px solid #86efac', background: '#fff', color: '#14532d', fontSize: 11.5, fontWeight: 700, cursor: 'pointer' }}
                       >
                         <span className="ic s">download</span> Download Template Excel
@@ -3372,7 +3371,7 @@ export default function ProcurementScreen({ active }) {
                                 lastSync: 'Baru saja diunggah',
                                 status: 'Siap Sinkronisasi'
                               }));
-                              alert(`File Excel ${f.name} siap di-parsing dan dimirroring ke tabel RBA!`);
+                              showToast?.('Pengadaan & RBA', `File Excel ${f.name} siap di-parsing dan dimirroring ke tabel RBA!`, 'info');
                             }
                           }}
                         />
@@ -3380,7 +3379,7 @@ export default function ProcurementScreen({ active }) {
                       <button
                         onClick={() => {
                           if (!excelPasteInput.trim()) {
-                            alert('Silakan paste teks data tabel dari Excel terlebih dahulu!');
+                            showToast?.('Pengadaan & RBA', 'Silakan paste teks data tabel dari Excel terlebih dahulu!', 'info');
                             return;
                           }
                           const lines = excelPasteInput.trim().split('\n');
@@ -3409,7 +3408,7 @@ export default function ProcurementScreen({ active }) {
                           status: 'Tersinkronisasi 100%'
                         }));
                         setRbaAcuanAktif('perubahan');
-                        alert('Data Excel berhasil dimirroring dan diterapkan sebagai RBA Acuan Aktif Sistem!');
+                        showToast?.('Pengadaan & RBA', 'Data Excel berhasil dimirroring dan diterapkan sebagai RBA Acuan Aktif Sistem!', 'info');
                       }}
                       style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '7px 20px', borderRadius: 6, border: 'none', background: '#059669', color: '#fff', fontSize: 12, fontWeight: 800, cursor: 'pointer' }}
                     >
@@ -5073,7 +5072,7 @@ export default function ProcurementScreen({ active }) {
                           <span style={{ fontSize: 10, color: 'var(--t3)' }}>Tgl: {att.tglUpload}</span>
                           <div style={{ display: 'flex', gap: 6 }}>
                             <button
-                              onClick={() => alert(`Membuka berkas arsip: ${att.nama}`)}
+                              onClick={() => showToast?.('Pengadaan & RBA', `Membuka berkas arsip: ${att.nama}`, 'info')}
                               style={{ background: '#1e3a8a', color: '#fff', border: 'none', borderRadius: 4, padding: '3px 8px', fontSize: 10, cursor: 'pointer', fontWeight: 700 }}
                             >
                               Lihat File
@@ -6548,7 +6547,7 @@ export default function ProcurementScreen({ active }) {
                   padding: '10px 16px',
                   borderRadius: 10,
                   border: 'none',
-                  background: 'linear-gradient(135deg, #ef4444 0%, #dc2626 100%)',
+                  background: '#B91C1C',
                   color: '#fff',
                   fontSize: 13,
                   fontWeight: 800,
@@ -7264,7 +7263,7 @@ export default function ProcurementScreen({ active }) {
                       padding: '8px 18px',
                       borderRadius: 8,
                       border: 'none',
-                      background: 'linear-gradient(135deg, #10b981 0%, #059669 100%)',
+                      background: '#065F46',
                       color: '#fff',
                       fontSize: 12,
                       fontWeight: 900,

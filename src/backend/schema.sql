@@ -39,7 +39,7 @@ CREATE TABLE IF NOT EXISTS roles (
     hospital_id UUID REFERENCES hospitals(id) ON DELETE CASCADE,
     code VARCHAR(50) UNIQUE NOT NULL, -- 'SUPER_ADMIN', 'HUMAS', 'PROMKES', 'KMKP', 'DOKTER_DPJP'
     name VARCHAR(150) NOT NULL,
-    badge_color VARCHAR(20) DEFAULT '#4f30db',
+    badge_color VARCHAR(20) DEFAULT '#1D4ED8',
     description TEXT,
     is_system BOOLEAN DEFAULT false,
     created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
@@ -50,7 +50,7 @@ CREATE TABLE IF NOT EXISTS roles (
 CREATE TABLE IF NOT EXISTS role_permissions (
     id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
     role_id UUID REFERENCES roles(id) ON DELETE CASCADE,
-    module_key VARCHAR(50) NOT NULL, -- 'radar', 'crisis', 'survey', 'market', 'simrsFollowUp', 'studio', 'community', 'promotion', 'aiCompanion', 'roles'
+    module_key VARCHAR(50) NOT NULL, -- 'radar', 'crisis', 'survey', 'market', 'simrsFollowUp', 'studio', 'community', 'promotion', 'aiCompanion', 'roles', 'history', 'bpjsGuard', 'procurement'
     access_level VARCHAR(20) NOT NULL CHECK (access_level IN ('ADMIN', 'EDITOR', 'VIEWER', 'NO_ACCESS')),
     created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
     UNIQUE(role_id, module_key)
@@ -67,7 +67,7 @@ CREATE TABLE IF NOT EXISTS staff_users (
     phone VARCHAR(50),
     specialization VARCHAR(100),
     avatar_initials VARCHAR(10),
-    avatar_color VARCHAR(20) DEFAULT '#4f30db',
+    avatar_color VARCHAR(20) DEFAULT '#1D4ED8',
     is_active BOOLEAN DEFAULT true,
     last_active_at TIMESTAMP WITH TIME ZONE,
     created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
@@ -412,4 +412,192 @@ BEGIN
     RETURN substr(raw_rm, 1, 5) || '***';
 END;
 $$ LANGUAGE plpgsql IMMUTABLE;
+
+-- -----------------------------------------------------------------------------
+-- 11. ACTIVITY LOGS, MARKET, BPJS GUARD, PROCUREMENT & AI KNOWLEDGE
+-- -----------------------------------------------------------------------------
+
+CREATE TABLE IF NOT EXISTS activity_logs (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    hospital_id UUID REFERENCES hospitals(id) ON DELETE CASCADE,
+    type VARCHAR(40) NOT NULL,
+    module VARCHAR(100) NOT NULL,
+    source_tab VARCHAR(50) NOT NULL,
+    title VARCHAR(255) NOT NULL,
+    description TEXT,
+    actor VARCHAR(150) NOT NULL,
+    target VARCHAR(150),
+    channel VARCHAR(100),
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS survey_segment_pools (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    hospital_id UUID REFERENCES hospitals(id) ON DELETE CASCADE,
+    name VARCHAR(150) NOT NULL,
+    source VARCHAR(100) NOT NULL,
+    count INT DEFAULT 0,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS market_signals (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    hospital_id UUID REFERENCES hospitals(id) ON DELETE CASCADE,
+    title VARCHAR(255) NOT NULL,
+    category VARCHAR(40) NOT NULL,
+    source VARCHAR(150) NOT NULL,
+    potential VARCHAR(100),
+    status VARCHAR(30) DEFAULT 'BARU',
+    summary TEXT NOT NULL,
+    target_module VARCHAR(50),
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS bpjs_claim_audits (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    hospital_id UUID REFERENCES hospitals(id) ON DELETE CASCADE,
+    sep_number VARCHAR(60) UNIQUE NOT NULL,
+    patient_name VARCHAR(150) NOT NULL,
+    mr_no VARCHAR(50) NOT NULL,
+    dept VARCHAR(100) NOT NULL,
+    doctor VARCHAR(150) NOT NULL,
+    icd10 VARCHAR(20) NOT NULL,
+    tariff DECIMAL(14,2) NOT NULL,
+    risk VARCHAR(20) NOT NULL,
+    review_status VARCHAR(30) DEFAULT 'PENDING',
+    review_notes TEXT,
+    dpjp_notified BOOLEAN DEFAULT false,
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS procurement_rba_items (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    hospital_id UUID REFERENCES hospitals(id) ON DELETE CASCADE,
+    kode_rekening VARCHAR(60) NOT NULL,
+    uraian TEXT NOT NULL,
+    kategori VARCHAR(30) NOT NULL,
+    pagu_pokok DECIMAL(16,2) NOT NULL,
+    pagu_perubahan DECIMAL(16,2) NOT NULL,
+    realisasi DECIMAL(16,2) DEFAULT 0,
+    status VARCHAR(30) DEFAULT 'Aktif',
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS ai_knowledge_sources (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    hospital_id UUID REFERENCES hospitals(id) ON DELETE CASCADE,
+    name VARCHAR(200) NOT NULL,
+    category VARCHAR(80) NOT NULL,
+    space VARCHAR(30) NOT NULL,
+    status VARCHAR(40) DEFAULT 'Live Sync',
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+);
+
+-- 9. PATIENT INFO HUB, JADWAL DOKTER & KONFIGURASI POLICARE AI
+CREATE TABLE IF NOT EXISTS public_tariffs (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    hospital_id UUID REFERENCES hospitals(id) ON DELETE CASCADE,
+    code VARCHAR(40) UNIQUE NOT NULL,
+    name VARCHAR(200) NOT NULL,
+    category VARCHAR(60) NOT NULL,
+    tariff DECIMAL(14,2) NOT NULL,
+    bpjs_covered BOOLEAN DEFAULT true,
+    notes TEXT,
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS pharmacy_queues (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    hospital_id UUID REFERENCES hospitals(id) ON DELETE CASCADE,
+    queue_no VARCHAR(30) NOT NULL,
+    patient_name VARCHAR(150) NOT NULL,
+    mr_no VARCHAR(50) NOT NULL,
+    counter VARCHAR(60) NOT NULL,
+    status VARCHAR(30) DEFAULT 'PROSES',
+    estimated_min INT DEFAULT 15,
+    notified_wa BOOLEAN DEFAULT false,
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS surgery_schedules (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    hospital_id UUID REFERENCES hospitals(id) ON DELETE CASCADE,
+    mr_no VARCHAR(50) NOT NULL,
+    patient_name VARCHAR(150) NOT NULL,
+    procedure VARCHAR(200) NOT NULL,
+    surgeon VARCHAR(150) NOT NULL,
+    room VARCHAR(60) NOT NULL,
+    schedule_at TIMESTAMP WITH TIME ZONE NOT NULL,
+    phase VARCHAR(30) NOT NULL,
+    fasting_notes TEXT,
+    reminded_at TIMESTAMP WITH TIME ZONE,
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS poli_queue_counters (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    hospital_id UUID REFERENCES hospitals(id) ON DELETE CASCADE,
+    poli_id VARCHAR(60) UNIQUE NOT NULL,
+    poli_name VARCHAR(120) NOT NULL,
+    room VARCHAR(60) NOT NULL,
+    current_no INT DEFAULT 1,
+    total_waiting INT DEFAULT 0,
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS doctor_schedule_slots (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    hospital_id UUID REFERENCES hospitals(id) ON DELETE CASCADE,
+    doctor_id VARCHAR(60) NOT NULL,
+    doctor_name VARCHAR(150) NOT NULL,
+    poli VARCHAR(100) NOT NULL,
+    slot_label VARCHAR(120) NOT NULL,
+    slot_date TIMESTAMP WITH TIME ZONE NOT NULL,
+    quota_left INT DEFAULT 5,
+    is_available BOOLEAN DEFAULT true
+);
+
+CREATE TABLE IF NOT EXISTS appointment_reschedules (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    hospital_id UUID REFERENCES hospitals(id) ON DELETE CASCADE,
+    patient_id VARCHAR(80) NOT NULL,
+    doctor_id VARCHAR(60) NOT NULL,
+    old_appointment_id VARCHAR(80),
+    new_slot VARCHAR(120) NOT NULL,
+    no_show_reason TEXT,
+    status VARCHAR(30) DEFAULT 'RESCHEDULED',
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS doctor_delay_logs (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    hospital_id UUID REFERENCES hospitals(id) ON DELETE CASCADE,
+    doctor_id VARCHAR(60) NOT NULL,
+    delay_minutes INT NOT NULL,
+    affected_patient_ids JSONB DEFAULT '[]'::jsonb,
+    alternative_time VARCHAR(120),
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS ai_guardrail_configs (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    hospital_id UUID UNIQUE REFERENCES hospitals(id) ON DELETE CASCADE,
+    guardrail_level VARCHAR(30) DEFAULT 'STANDAR_RS',
+    cost_saver_mode VARCHAR(30) DEFAULT 'STANDARD',
+    simrs_sync_frequency VARCHAR(40) DEFAULT 'SHIFT_BASED',
+    zero_data_retention BOOLEAN DEFAULT true,
+    block_medical_diagnosis BOOLEAN DEFAULT true,
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS ai_chat_logs (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    hospital_id UUID REFERENCES hospitals(id) ON DELETE CASCADE,
+    user_id VARCHAR(80),
+    channel VARCHAR(40) NOT NULL,
+    prompt TEXT NOT NULL,
+    reply TEXT NOT NULL,
+    pii_redacted BOOLEAN DEFAULT true,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+);
 

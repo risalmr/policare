@@ -2,7 +2,7 @@ import { useState } from 'react';
 import AiPatientInfoHub from './AiPatientInfoHub';
 
 /* ─────────────────────────────────────────────────────────────────────────────
- *  AiCompanionScreen.jsx — Repository & Pengaturan AI Companion (Sinteta AI)
+ *  AiCompanionScreen.jsx — Repository & Pengaturan AI Companion (Policare AI)
  *  RSUD Daya Kota Makassar Piloting
  *
  *  Fitur Utama:
@@ -168,7 +168,7 @@ export default function AiCompanionScreen({ active }) {
   const handleUploadDoc = (e) => {
     e.preventDefault();
     if (!docName.trim()) {
-      alert('Nama dokumen harus diisi!');
+      showToast('⚠️ Nama dokumen harus diisi!');
       return;
     }
 
@@ -246,9 +246,9 @@ export default function AiCompanionScreen({ active }) {
       <div className="ph">
         <div className="ph-text">
           <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', background: 'rgba(37,99,235,0.1)', color: '#2563eb', padding: '3px 10px', borderRadius: '20px', fontSize: '11px', fontWeight: 700, marginBottom: '6px' }}>
-            <span className="ic s" style={{ fontSize: '14px' }}>smart_toy</span> SINTETA AI COMPANION · RSUD DAYA
+            <span className="ic s" style={{ fontSize: '14px' }}>smart_toy</span> POLICARE AI COMPANION · RSUD DAYA
           </div>
-          <h2>Pengaturan &amp; Pusat Kontrol Sinteta AI</h2>
+          <h2>Pengaturan &amp; Pusat Kontrol Policare AI</h2>
           <p>Kelola jadwal penarikan data SIMRS, guardrail keamanan medis, mode hemat kuota token, dan basis pengetahuan terisolasi.</p>
         </div>
         <div className="ph-act" style={{ display: 'flex', gap: '8px' }}>
@@ -263,7 +263,7 @@ export default function AiCompanionScreen({ active }) {
         <div className="kcard kg">
           <div className="kcard-ic"><span className="ic" style={{ color: '#10b981' }}>psychology</span></div>
           <div className="kcard-lbl">Status AI Engine</div>
-          <div className="kcard-v" style={{ color: '#10b981', fontSize: '18px' }}>Sinteta v3.5</div>
+          <div className="kcard-v" style={{ color: '#10b981', fontSize: '18px' }}>Policare AI v3.5</div>
           <div className="kcard-d up"><span className="ic s">bolt</span>{costSavingMode === 'MAX_SAVER' ? 'Mode Super Hemat' : 'Mode Standar RS'}</div>
         </div>
         <div className="kcard">
@@ -427,7 +427,7 @@ export default function AiCompanionScreen({ active }) {
             {testAnswer && (
               <div style={{ marginTop: '14px', padding: '14px', borderRadius: '8px', background: 'var(--srf)', border: '1px solid var(--line)' }}>
                 <div style={{ fontSize: '11px', color: 'var(--blue)', fontWeight: 700, marginBottom: '6px' }}>
-                  HASIL RESPON SINTETA AI ({testAnswer.queriedSpace}):
+                  HASIL RESPON POLICARE AI ({testAnswer.queriedSpace}):
                 </div>
                 <div style={{ fontSize: '13px', color: 'var(--t1)', lineHeight: 1.5, whiteSpace: 'pre-wrap' }}>
                   {testAnswer.text}
@@ -741,7 +741,7 @@ export default function AiCompanionScreen({ active }) {
       {activeTab === 'cost-saver' && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
           {/* BANNER HEMAT KUOTA */}
-          <div className="card" style={{ background: 'linear-gradient(135deg, #064e3b 0%, #065f46 100%)', color: '#fff', border: 'none' }}>
+          <div className="card" style={{ background: '#065F46', color: '#fff', border: 'none' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '14px' }}>
               <div>
                 <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', background: 'rgba(255,255,255,0.2)', padding: '2px 10px', borderRadius: '14px', fontSize: '11px', fontWeight: 700, marginBottom: '6px' }}>
@@ -974,7 +974,7 @@ export default function AiCompanionScreen({ active }) {
                 <div className="card-hd"><div className="card-hd-l"><div className="card-title">Rasio Penanganan AI vs Human CS</div></div></div>
                 <div style={{ textAlign: 'center', padding: '10px 0' }}>
                   <div style={{ fontSize: '32px', fontWeight: '800', color: '#10b981' }}>95.8%</div>
-                  <div style={{ fontSize: '11px', fontWeight: '700', color: '#064e3b' }}>Ditangani Mandiri oleh AI Sinteta</div>
+                  <div style={{ fontSize: '11px', fontWeight: '700', color: '#064e3b' }}>Ditangani Mandiri oleh Policare AI</div>
                   <div style={{ fontSize: '11px', color: 'var(--t3)', marginTop: '6px' }}>Hanya 4.2% (600 chat) yang dialihkan ke CS manusia</div>
                 </div>
               </div>
@@ -1065,7 +1065,7 @@ export default function AiCompanionScreen({ active }) {
                     }}>
                     <div>
                       <div style={{ fontSize: '13px', fontWeight: 700, color: '#6d28d9' }}>🔒 Internal Space (Rahasia Khusus Staf Medis)</div>
-                      <div style={{ fontSize: '11px', color: '#7c3aed' }}>Dibatasi ketat hanya untuk dokter &amp; nakes internal di EHR SIMRS</div>
+                      <div style={{ fontSize: '11px', color: '#1D4ED8' }}>Dibatasi ketat hanya untuk dokter &amp; nakes internal di EHR SIMRS</div>
                     </div>
                     {docSpace === 'internal' && <span className="ic s" style={{ color: '#8b5cf6' }}>check_circle</span>}
                   </div>

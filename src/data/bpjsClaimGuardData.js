@@ -340,7 +340,7 @@ export const anomalyPatternsData = [
       'Mengklaim Sepsis Berat (A41.9) padahal hanya febris bakterial tanpa bukti kriteria SIRS / Syok.',
       'Mengklaim Stroke Hemoragik (I61.9) padahal hasil CT Scan kepala non-kontras menunjukkan Infark Iskemik.'
     ],
-    aiDetectionLogic: 'Sinteta memvalidasi kode ICD-10 terhadap nilai TTV (tekanan darah, MAP, SpO2), hasil laboratorium kritis, dan narasi CPPT Dokter.'
+    aiDetectionLogic: 'Policare AI memvalidasi kode ICD-10 terhadap nilai TTV (tekanan darah, MAP, SpO2), hasil laboratorium kritis, dan narasi CPPT Dokter.'
   },
   {
     id: 'pat-2',
@@ -356,7 +356,7 @@ export const anomalyPatternsData = [
       'Menagihkan alat medis disposabel / kasa hemostatik terpisah pada paket tindakan bedah.',
       'Memecah episode rawat jalan kontrol luka pasca operasi menjadi tagihan poli baru.'
     ],
-    aiDetectionLogic: 'Sinteta mendeteksi nomor transaksi billing SIMRS yang terjadi dalam rentang tanggal rawat inap yang sama dengan SEP INA-CBG.'
+    aiDetectionLogic: 'Policare AI mendeteksi nomor transaksi billing SIMRS yang terjadi dalam rentang tanggal rawat inap yang sama dengan SEP INA-CBG.'
   },
   {
     id: 'pat-3',
@@ -372,7 +372,7 @@ export const anomalyPatternsData = [
       'Penagihan Eritropoietin (EPO) pada pasien CKD HD tanpa bukti Hb < 8 g/dL.',
       'Klaim tindakan PTCA / Pasang Stent Jantung tanpa lampiran rekaman hasil Cath Lab.'
     ],
-    aiDetectionLogic: 'Sinteta melakukan audit checklist dokumen otomatis terhadap berkas digital EMR sebelum berkas diserahkan ke verifikator BPJS.'
+    aiDetectionLogic: 'Policare AI melakukan audit checklist dokumen otomatis terhadap berkas digital EMR sebelum berkas diserahkan ke verifikator BPJS.'
   },
   {
     id: 'pat-4',
@@ -387,7 +387,7 @@ export const anomalyPatternsData = [
       'Masuk rawat inap ulang hari ke-4 post SC dengan infeksi luka tanpa Surat Justifikasi Komplikasi.',
       'Pasien gagal jantung kongestif (CHF) dipulangkan 1 hari kemudian masuk kembali dengan sesak berat.'
     ],
-    aiDetectionLogic: 'Sinteta melacak riwayat nomor rekam medis (MRN) lintas episode dan mendeteksi selisih hari discharge-to-admission.'
+    aiDetectionLogic: 'Policare AI melacak riwayat nomor rekam medis (MRN) lintas episode dan mendeteksi selisih hari discharge-to-admission.'
   },
   {
     id: 'pat-5',
@@ -402,7 +402,7 @@ export const anomalyPatternsData = [
       'Pasien partus normal dirawat hingga hari ke-5 tanpa catatan medis komplikasi nifas.',
       'Klaim tindakan laparotomi penuh padahal operasi dibatalkan pasca induksi anestesi karena cardiac arrest.'
     ],
-    aiDetectionLogic: 'Sinteta membandingkan LOS aktual dengan Clinical Pathway serta memvalidasi laporan operasi definitif.'
+    aiDetectionLogic: 'Policare AI membandingkan LOS aktual dengan Clinical Pathway serta memvalidasi laporan operasi definitif.'
   }
 ];
 

@@ -1,24 +1,30 @@
-import { useEffect, useRef, useState, useCallback } from 'react';
+import { useEffect, useRef, useState, useCallback, lazy, Suspense } from 'react';
 import './policare.css';
 
-// Import Deconstructed Component Screens for Patient Voice & Relationship
-import SurveyModal from './components/SurveyModal';
-import RadarScreen from './components/RadarScreen';
-import CrisisScreen from './components/CrisisScreen';
-import SurveyScreen from './components/SurveyScreen';
-import StudioScreen from './components/StudioScreen';
-import SimrsFollowUpScreen from './components/SimrsFollowUpScreen';
-import {
-  CommunityScreen,
-  MarketScreen,
-} from './components/OtherScreens';
-import PromotionScreen from './components/PromotionScreen';
-import AiCompanionScreen from './components/AiCompanionScreen';
-import RoleManagementScreen from './components/RoleManagementScreen';
+// Lazy-loaded Component Screens (Code Splitting per Modul)
+const SurveyModal = lazy(() => import('./components/SurveyModal'));
+const RadarScreen = lazy(() => import('./components/RadarScreen'));
+const CrisisScreen = lazy(() => import('./components/CrisisScreen'));
+const SurveyScreen = lazy(() => import('./components/SurveyScreen'));
+const StudioScreen = lazy(() => import('./components/StudioScreen'));
+const SimrsFollowUpScreen = lazy(() => import('./components/SimrsFollowUpScreen'));
+const CommunityScreen = lazy(() =>
+  import('./components/OtherScreens').then((m) => ({ default: m.CommunityScreen }))
+);
+const MarketScreen = lazy(() => import('./components/MarketScreen'));
+const PromotionScreen = lazy(() => import('./components/PromotionScreen'));
+const AiCompanionScreen = lazy(() => import('./components/AiCompanionScreen'));
+const RoleManagementScreen = lazy(() => import('./components/RoleManagementScreen'));
+const HistoryScreen = lazy(() => import('./components/HistoryScreen'));
+const BpjsClaimGuardScreen = lazy(() => import('./components/BpjsClaimGuardScreen'));
+const ProcurementScreen = lazy(() => import('./components/ProcurementScreen'));
+const LoginScreen = lazy(() => import('./components/LoginScreen'));
 import { PolicareApi } from './services/policareApi';
-import { PiiMasker } from './utils/security';
+import { PiiMasker, SecuritySession } from './utils/security';
 
 export default function PolicareDashboard() {
+  const [sessionUser, setSessionUser] = useState(() => SecuritySession.getUser());
+  const isAuthenticated = Boolean(SecuritySession.getToken() && sessionUser);
   const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000';
   const [feedbacks, setFeedbacks] = useState([]);
   const [selectedFeedId, setSelectedFeedId] = useState(null);
@@ -32,6 +38,7 @@ export default function PolicareDashboard() {
   const [surveys, setSurveys] = useState([]);
   const [isSurveyModalOpen, setIsSurveyModalOpen] = useState(false);
   const [isNotificationOpen, setIsNotificationOpen] = useState(false);
+  const [readNotifIds, setReadNotifIds] = useState({});
   const [isExportModalOpen, setIsExportModalOpen] = useState(false);
   const [exportFormat, setExportFormat] = useState('PDF');
   const [exportScope, setExportScope] = useState('Semua Modul');
@@ -68,7 +75,7 @@ export default function PolicareDashboard() {
     {
       id: 'superadmin',
       name: 'Super Admin (Instalasi IT & SIMRS)',
-      badgeColor: '#4f30db',
+      badgeColor: '#0F766E',
       userCount: 2,
       description: 'Akses teknis dan konfigurasi penuh terhadap seluruh modul, audit sistem, dan pengaturan hak akses RBAC.',
       permissions: {
@@ -81,13 +88,16 @@ export default function PolicareDashboard() {
         community: 'ADMIN',
         promotion: 'ADMIN',
         aiCompanion: 'ADMIN',
-        roles: 'ADMIN'
+        roles: 'ADMIN',
+        history: 'ADMIN',
+        bpjsGuard: 'ADMIN',
+        procurement: 'ADMIN'
       }
     },
     {
       id: 'direktur',
       name: 'Direktur Utama (Pimpinan RS)',
-      badgeColor: '#7c3aed',
+      badgeColor: '#0F766E',
       userCount: 2,
       description: 'Penerima dan pemonitor laporan akhir. Memiliki akses pantau (View) ke seluruh modul tanpa aksi eksekusi teknis operasional.',
       permissions: {
@@ -100,7 +110,10 @@ export default function PolicareDashboard() {
         community: 'VIEWER',
         promotion: 'VIEWER',
         aiCompanion: 'VIEWER',
-        roles: 'VIEWER'
+        roles: 'VIEWER',
+        history: 'VIEWER',
+        bpjsGuard: 'VIEWER',
+        procurement: 'VIEWER'
       }
     },
     {
@@ -119,7 +132,10 @@ export default function PolicareDashboard() {
         community: 'ADMIN',
         promotion: 'VIEWER',
         aiCompanion: 'ADMIN',
-        roles: 'VIEWER'
+        roles: 'VIEWER',
+        history: 'ADMIN',
+        bpjsGuard: 'VIEWER',
+        procurement: 'NO_ACCESS'
       }
     },
     {
@@ -138,7 +154,10 @@ export default function PolicareDashboard() {
         community: 'ADMIN',
         promotion: 'ADMIN',
         aiCompanion: 'EDITOR',
-        roles: 'NO_ACCESS'
+        roles: 'NO_ACCESS',
+        history: 'VIEWER',
+        bpjsGuard: 'NO_ACCESS',
+        procurement: 'NO_ACCESS'
       }
     },
     {
@@ -157,7 +176,10 @@ export default function PolicareDashboard() {
         community: 'NO_ACCESS',
         promotion: 'VIEWER',
         aiCompanion: 'VIEWER',
-        roles: 'NO_ACCESS'
+        roles: 'NO_ACCESS',
+        history: 'VIEWER',
+        bpjsGuard: 'ADMIN',
+        procurement: 'VIEWER'
       }
     }
   ]);
@@ -175,7 +197,7 @@ export default function PolicareDashboard() {
       roleName: 'Super Admin (Instalasi IT & SIMRS)',
       status: 'Aktif',
       avatar: 'IH',
-      avatarColor: '#4f30db',
+      avatarColor: '#1D4ED8',
       lastActive: 'Online sekarang'
     },
     {
@@ -203,7 +225,7 @@ export default function PolicareDashboard() {
       roleName: 'Direktur Utama (Pimpinan RS)',
       status: 'Aktif',
       avatar: 'DR',
-      avatarColor: '#7c3aed',
+      avatarColor: '#0F766E',
       lastActive: 'Hari ini, 08:30 WITA'
     },
     {
@@ -258,7 +280,7 @@ export default function PolicareDashboard() {
       role: 'Super Admin (Instalasi IT & SIMRS)',
       avatar: 'IT',
       badge: 'Super Admin (IT)',
-      color: '#4f30db',
+      color: '#1D4ED8',
       focus: 'Universal Admin, Manajemen RBAC & Konfigurasi Sistem'
     },
     {
@@ -267,7 +289,7 @@ export default function PolicareDashboard() {
       role: 'Direktur Utama (Pimpinan RS)',
       avatar: 'DR',
       badge: 'Direktur RS (Pemonitor Eksekutif)',
-      color: '#7c3aed',
+      color: '#0F766E',
       focus: 'Executive Oversight, Matriks 360° & Monitoring Seluruh Modul'
     },
     {
@@ -298,75 +320,144 @@ export default function PolicareDashboard() {
       focus: 'Penerima Laporan Mutu & Audit SKM'
     }
   ];
-  const [activeUserRoleId, setActiveUserRoleId] = useState('humas');
-  const activeUser = USER_ROLES.find(r => r.id === activeUserRoleId) || USER_ROLES[0];
+  const [activeUserRoleId, setActiveUserRoleId] = useState(() => SecuritySession.getUser()?.roleId || 'humas');
+  const baseUser = USER_ROLES.find(r => r.id === activeUserRoleId) || USER_ROLES[0];
+  const activeUser = sessionUser && sessionUser.roleId === activeUserRoleId
+    ? {
+        ...baseUser,
+        name: sessionUser.name || baseUser.name,
+        avatar: (sessionUser.name || baseUser.name)
+          .split(' ')
+          .filter(Boolean)
+          .slice(0, 2)
+          .map((w) => w[0].toUpperCase())
+          .join(''),
+      }
+    : baseUser;
 
   // RBAC Permission Resolver
   // Super Admin (IT RS) gets universal ADMIN access to all modules
   const getModuleAccessLevel = (moduleId) => {
     if (activeUserRoleId === 'superadmin') return 'ADMIN';
+    if (moduleId === 'history') return 'VIEWER'; // Always accessible to all roles
     const currentRole = roles.find(r => r.id === activeUserRoleId);
     return currentRole?.permissions?.[moduleId] || 'NO_ACCESS';
   };
 
   const [isMobileNavOpen, setIsMobileNavOpen] = useState(false);
-  const [sintetaMessages, setSintetaMessages] = useState([
+  const [policareAiMessages, setPolicareAiMessages] = useState([
     {
-      sender: 'sinteta',
+      sender: 'policare-ai',
       text: 'Halo dr. Ratna! Saya sudah analisis data 30 hari terakhir. Adherence ANC T2 turun 8% — ada 67 pasien yang berisiko tidak melanjutkan ke trimester 3. Saya punya 3 rekomendasi program. Mau mulai dari mana?'
     }
   ]);
   const [outreachLogs, setOutreachLogs] = useState([]);
+  const [historyFilter, setHistoryFilter] = useState('Semua');
+  const [activityHistory, setActivityHistory] = useState([
+    {
+      id: 'hist-seed-1',
+      type: 'crisis',
+      module: 'Crisis Management',
+      sourceTab: 'crisis',
+      title: 'Eskalasi Keluhan Dosis Obat Poli Anak',
+      description: 'Tiket komplain prioritas tinggi diteruskan ke Kepala Instalasi Farmasi untuk verifikasi resep dalam 2 jam.',
+      actor: 'Bpk. Fajar Pratama, S.I.Kom',
+      target: 'Kepala Instalasi Farmasi',
+      channel: 'Sistem Internal Policare',
+      dateGroup: 'Hari Ini',
+      timestamp: '08:40 WITA'
+    },
+    {
+      id: 'hist-seed-2',
+      type: 'outreach',
+      module: 'Patient Relationship',
+      sourceTab: 'simrsFollowUp',
+      title: 'Pengingat Kontrol ANC Trimester 2 Terkirim',
+      description: 'Broadcast pengingat jadwal USG & kontrol lanjutan dikirim ke 12 pasien Poli Obgyn.',
+      actor: 'Policare AI Autopilot',
+      target: '12 Pasien ANC T2',
+      channel: 'WhatsApp Auto-Reminder',
+      dateGroup: 'Hari Ini',
+      timestamp: '08:05 WITA'
+    },
+    {
+      id: 'hist-seed-3',
+      type: 'staff_voice',
+      module: 'Voice & Feedback (Internal Staf & Tim Medis)',
+      sourceTab: 'radar',
+      title: 'Aspirasi Nakes: Buffer Stock Benang Bedah Vicryl 3-0',
+      description: 'dr. Supriyadi, Sp.B melaporkan kebutuhan buffer stock tetap di Depo Kamar Operasi (OK).',
+      actor: 'dr. Supriyadi, Sp.B',
+      target: 'Radar Suara Internal Nakes',
+      channel: 'Form Aspirasi Internal',
+      dateGroup: 'Hari Ini',
+      timestamp: '08:15 WITA'
+    },
+    {
+      id: 'hist-seed-4',
+      type: 'survey',
+      module: 'Studio Riset',
+      sourceTab: 'survey',
+      title: 'Peluncuran Kuesioner SKM Triwulan II 2026',
+      description: 'Survei Kepuasan Masyarakat standar Kemenkes dipublikasikan untuk seluruh unit rawat jalan.',
+      actor: 'Sdri. Amanda Putri, S.KM',
+      target: 'Pasien Rawat Jalan',
+      channel: 'QR Code & WhatsApp Link',
+      dateGroup: 'Kemarin',
+      timestamp: '15:20 WITA'
+    }
+  ]);
+
+  const addActivityLog = useCallback((entry) => {
+    const nowStr = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) + ' WITA';
+    const newEntry = {
+      id: `hist-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      dateGroup: 'Hari Ini',
+      timestamp: nowStr,
+      actor: entry.actor || activeUser.name,
+      ...entry
+    };
+    setActivityHistory(prev => [newEntry, ...prev]);
+    PolicareApi.createActivityLog(newEntry);
+  }, [activeUser.name]);
 
   const META = {
     radar:        ['Voice & Feedback', 'Pantau suara pasien & masukan tim medis dari semua saluran secara langsung'],
     crisis:       ['Crisis Management', 'Tangani, eskalasi, dan selesaikan isu kritis dengan cepat & terstruktur'],
-    survey:       ['Studio Riset (SKM)', 'Buat survei kepuasan & luncurkan SKM standar resmi Kementerian Kesehatan'],
+    survey:       ['Studio Riset', 'Buat survei kepuasan & luncurkan SKM standar resmi Kementerian Kesehatan'],
     market:       ['Intelijen Pasar', 'Tren pasar, analisis kompetitor, dan peluang strategis berbasis AI'],
     simrsFollowUp:['Patient Relationship', 'Data kunjungan terkini & tindak lanjut otomatis ke pasien via WhatsApp'],
     studio:       ['Loyalty Program', 'Rancang program loyalitas & kelola 4 jalur pengiriman intervensi pasien'],
-    community:    ['Komunitas Pasien', 'Kelola grup komunitas — sumber insight organik dan akuisisi pasien baru'],
+    community:    ['Komunitas Pasien', 'Kelola grup komunitas sebagai sumber insight organik dan akuisisi pasien baru'],
     promotion:    ['Promosi & Edukasi', 'Produksi dan distribusikan konten edukasi ke segmen audiens yang tepat'],
-    aiCompanion:  ['Pengaturan AI Companion', 'Kelola persona, basis pengetahuan, dan koneksi saluran Sinteta AI'],
-    roles:        ['Manajemen Pengguna & Hak Akses', 'Kelola daftar pengguna, penetapan role, dan izin modul (Admin, Editor, Viewer)']
+    aiCompanion:  ['Pengaturan AI Companion', 'Kelola persona, basis pengetahuan, dan koneksi saluran Policare AI'],
+    roles:        ['Manajemen Pengguna & Hak Akses', 'Kelola daftar pengguna, penetapan role, dan izin modul (Admin, Editor, Viewer)'],
+    history:      ['Riwayat Aktivitas', 'Log terpusat seluruh tindak lanjut akar masalah, respon pasien, aspirasi nakes & aksi lintas modul'],
+    bpjsGuard:    ['BPJS Claim Guard', 'Pre-audit integritas klaim INA-CBG, deteksi anomali, dan kepatuhan regulasi BPJS'],
+    procurement:  ['Pengadaan & Realisasi RBA', 'Monitoring RBA BLUD, realisasi multi-pengadaan, vendor, dan tata kelola anggaran']
   };
 
   const fetchFeedbacks = async () => {
-    try {
-      const res = await fetch(`${API_URL}/api/feedback`);
-      if (res.ok) {
-        const data = await res.json();
-        setFeedbacks(data);
-        if (selectedFeedId === null && data.length > 0) {
-          setSelectedFeedId(data[0].id);
-        }
+    const res = await PolicareApi.getFeedbacks();
+    if (res.success && Array.isArray(res.data)) {
+      setFeedbacks(res.data);
+      if (selectedFeedId === null && res.data.length > 0) {
+        setSelectedFeedId(res.data[0].id);
       }
-    } catch (err) {
-      console.warn('Sync server offline, using local state');
     }
   };
 
   const fetchRules = async () => {
-    try {
-      const res = await fetch(`${API_URL}/api/rules`);
-      if (res.ok) {
-        const data = await res.json();
-        setRules(data);
-      }
-    } catch (err) {
-      console.warn('Sync server offline, using local rules');
+    const res = await PolicareApi.getLoyaltyRules();
+    if (res.success && res.data && typeof res.data === 'object') {
+      setRules(res.data);
     }
   };
 
   const fetchSurveys = async () => {
-    try {
-      const res = await fetch(`${API_URL}/api/surveys`);
-      if (res.ok) {
-        const data = await res.json();
-        setSurveys(data);
-      }
-    } catch (err) {
-      console.warn('Gagal mengambil survey dari server');
+    const res = await PolicareApi.getSurveys();
+    if (res.success && Array.isArray(res.data)) {
+      setSurveys(res.data);
     }
   };
 
@@ -395,7 +486,7 @@ export default function PolicareDashboard() {
     return () => document.removeEventListener('mousedown', handler);
   }, [isNotificationOpen]);
 
-  // Connect to sync server via WebSocket for real-time updates
+  // Connect to sync server via WebSocket for real-time updates (bounded retries when offline)
   useEffect(() => {
     fetchFeedbacks();
     fetchRules();
@@ -403,11 +494,21 @@ export default function PolicareDashboard() {
 
     const wsURL = API_URL.replace(/^http/, 'ws');
     let socket;
+    let retryTimer;
+    let retries = 0;
+    let unmounted = false;
+    const MAX_RETRIES = 1;
 
     function connectWS() {
-      socket = new WebSocket(wsURL);
+      if (unmounted) return;
+      try {
+        socket = new WebSocket(wsURL);
+      } catch {
+        return;
+      }
 
       socket.onopen = () => {
+        retries = 0;
         console.log('[WebSocket] Connected to sync server');
       };
 
@@ -417,7 +518,7 @@ export default function PolicareDashboard() {
           if (data.type === 'FEEDBACK_ADDED' || data.type === 'FEEDBACK_UPDATED') {
             setFeedbacks(data.feedbacks);
             if (data.feedbacks && data.feedbacks.length > 0) {
-              setFeedbacks(prev => {
+              setFeedbacks(() => {
                 if (selectedFeedId === null) {
                   setSelectedFeedId(data.feedbacks[0].id);
                 }
@@ -435,12 +536,17 @@ export default function PolicareDashboard() {
       };
 
       socket.onclose = () => {
-        setTimeout(connectWS, 3000);
+        if (!unmounted && retries < MAX_RETRIES) {
+          retries += 1;
+          retryTimer = setTimeout(connectWS, 5000);
+        }
       };
     }
 
     connectWS();
     return () => {
+      unmounted = true;
+      if (retryTimer) clearTimeout(retryTimer);
       if (socket) socket.close();
     };
   }, []);
@@ -475,10 +581,28 @@ export default function PolicareDashboard() {
       status: 'Sukses (AI Direct)'
     };
     setOutreachLogs(prev => [newLog, ...prev]);
+    addActivityLog({
+      type: 'outreach',
+      module: 'Patient Relationship',
+      sourceTab: 'simrsFollowUp',
+      title: `Pengingat WhatsApp ke ${patientName}`,
+      description: messageText,
+      target: patientName,
+      channel: 'WhatsApp Auto-Reminder'
+    });
   };
 
   const handleTriggerCrisis = (newCrisis) => {
     setFeedbacks(prev => [newCrisis, ...prev]);
+    addActivityLog({
+      type: 'crisis',
+      module: 'Crisis Management',
+      sourceTab: 'crisis',
+      title: `Tiket Krisis Baru: ${newCrisis?.department || 'Unit Layanan'}`,
+      description: newCrisis?.body || 'Keluhan prioritas tinggi dieskalasikan ke Crisis Management.',
+      target: newCrisis?.department || 'Tim Crisis',
+      channel: 'Sistem Internal Policare'
+    });
     setActiveTab('crisis');
   };
 
@@ -505,10 +629,17 @@ export default function PolicareDashboard() {
     showToast('Simulasi Selesai', 'Proyeksi: +18.4% retensi · 24.500 Poin · 91.2% Q2', 'loy', 5000);
   };
 
-  const sendSintetaMessage = (text) => {
+  const sendPolicareAiMessage = async (text) => {
     if (!text.trim()) return;
     const userMsg = { sender: 'user', text };
-    setSintetaMessages(prev => [...prev, userMsg]);
+    setPolicareAiMessages(prev => [...prev, userMsg]);
+
+    const res = await PolicareApi.chatPolicareAi(text, { activeTab, role: activeUserRoleId });
+    if (res?.success && res?.data?.reply) {
+      setPolicareAiMessages(prev => [...prev, { sender: 'policare-ai', text: res.data.reply }]);
+      return;
+    }
+
     setTimeout(() => {
       let botReply = 'Saya mencatat preferensi Anda. Sedang memproses optimasi skenario loyalitas...';
       if (text.toLowerCase().includes('anc')) {
@@ -516,16 +647,16 @@ export default function PolicareDashboard() {
       } else if (text.toLowerCase().includes('budget') || text.toLowerCase().includes('poin')) {
         botReply = 'Total alokasi poin bulanan saat ini aman di 15.000 poin (ekuivalen Rp 1.500.000 voucher layanan).';
       }
-      setSintetaMessages(prev => [...prev, { sender: 'sinteta', text: botReply }]);
-    }, 600);
+      setPolicareAiMessages(prev => [...prev, { sender: 'policare-ai', text: botReply }]);
+    }, 450);
   };
 
-  const selectSintetaPrompt = (promptText) => {
-    sendSintetaMessage(promptText);
+  const selectPolicareAiPrompt = (promptText) => {
+    sendPolicareAiMessage(promptText);
   };
 
   const applyAICampaign = (campaignTitle) => {
-    alert(`Program "${campaignTitle}" berhasil diaktifkan ke Program Delivery!`);
+    showToast('Program Diaktifkan', `Program "${campaignTitle}" berhasil diaktifkan ke Program Delivery!`, 'success');
   };
 
   const submitQuickReply = async (id, draftText) => {
@@ -539,6 +670,15 @@ export default function PolicareDashboard() {
       setFeedbacks(prev => prev.map(f => f.id === id ? { ...f, status: 'Selesai', replies: [draftText] } : f));
       showToast('Tanggapan Terkirim', 'Tersimpan dan dikirim secara lokal.', 'success');
     }
+    addActivityLog({
+      type: 'patient_voice',
+      module: 'Voice & Feedback',
+      sourceTab: 'radar',
+      title: 'Balasan Keluhan Pasien Terkirim',
+      description: draftText,
+      target: 'Pasien Pelapor',
+      channel: 'WhatsApp & Policare App'
+    });
   };
 
   const submitEscalation = async (id, dept) => {
@@ -552,6 +692,15 @@ export default function PolicareDashboard() {
       setFeedbacks(prev => prev.map(f => f.id === id ? { ...f, status: 'Eskalasi', department: dept } : f));
       showToast('Eskalasi Berhasil', `Eskalasi ke ${dept} dicatat secara lokal.`, 'warn');
     }
+    addActivityLog({
+      type: 'crisis',
+      module: 'Crisis Management',
+      sourceTab: 'crisis',
+      title: `Eskalasi Keluhan ke ${dept}`,
+      description: `Tiket keluhan #${id} diteruskan ke unit ${dept} untuk penanganan cepat.`,
+      target: dept,
+      channel: 'Sistem Internal Policare'
+    });
   };
 
   const submitProcess = async (id) => {
@@ -561,6 +710,15 @@ export default function PolicareDashboard() {
     } catch (err) {
       setFeedbacks(prev => prev.map(f => f.id === id ? { ...f, status: 'Dalam Proses' } : f));
     }
+    addActivityLog({
+      type: 'crisis',
+      module: 'Crisis Management',
+      sourceTab: 'crisis',
+      title: 'Penanganan Tiket Krisis Dimulai',
+      description: `Status tiket #${id} diperbarui menjadi Dalam Proses oleh tim terkait.`,
+      target: 'Tim Penanganan RS',
+      channel: 'Sistem Internal Policare'
+    });
   };
 
   // Helper for rendering navigation item with seamless & elegant permission indicator
@@ -599,6 +757,20 @@ export default function PolicareDashboard() {
 
   const currentTabAccess = getModuleAccessLevel(activeTab);
 
+  if (!isAuthenticated) {
+    return (
+      <Suspense fallback={<div style={{ padding: '40px', textAlign: 'center', color: '#64748B' }}>Memuat...</div>}>
+        <LoginScreen
+          onLoginSuccess={(user) => {
+            setSessionUser(user);
+            setActiveUserRoleId(user.roleId || 'humas');
+            showToast('Berhasil Masuk', `Selamat datang, ${user.name}`, 'success');
+          }}
+        />
+      </Suspense>
+    );
+  }
+
   return (
     <div className="policare-scope" style={{ width: '100%', height: '100%', display: 'flex' }}>
       {/* ══════════ GLOBAL TOAST CONTAINER ══════════ */}
@@ -631,28 +803,29 @@ export default function PolicareDashboard() {
       )}
 
       {/* ══════════ SIDEBAR POLICARE ══════════ */}
-      <aside className={`sb ${isMobileNavOpen ? 'mobile-open' : ''}`}>
+      <aside className={`sb ${isMobileNavOpen ? 'mobile-open' : ''}`} aria-label="Navigasi utama">
         <div className="sb-hd">
           <div className="sb-logo">
-            <div className="sb-logo-mark"><span className="ic">health_and_safety</span></div>
+            <div className="sb-logo-mark" aria-hidden="true"><span className="ic">health_and_safety</span></div>
             <div style={{ flex: 1 }}>
               <div className="sb-logo-txt">POLICARE</div>
-              <div className="sb-logo-sub">PATIENT VOICE & CARE</div>
+              <div className="sb-logo-sub">RSUD Daya Makassar</div>
             </div>
             <button
+              type="button"
               className="sb-close-btn"
               onClick={() => setIsMobileNavOpen(false)}
+              aria-label="Tutup menu navigasi"
               title="Tutup Menu">
-              <span className="ic">close</span>
+              <span className="ic" aria-hidden="true">close</span>
             </button>
           </div>
-          <div className="sb-pow"><span className="ic s">bolt</span>Didukung oleh Sinteta AI</div>
         </div>
 
         <div className="sb-rs">
           <div className="rs-name">RSUD Daya Kota Makassar</div>
-          <div className="rs-meta">Makassar · Sejak Jan 2026</div>
-          <div className="rs-pill"><span className="rs-pill-dot"></span>Terhubung ke SIMRS</div>
+          <div className="rs-meta">Makassar · Operasional 2026</div>
+          <div className="rs-pill"><span className="rs-pill-dot" aria-hidden="true"></span>Terhubung ke SIMRS</div>
         </div>
 
         <nav>
@@ -660,74 +833,91 @@ export default function PolicareDashboard() {
           <div className="ng">Radar Layanan</div>
           {renderNavItem('radar', 'record_voice_over', 'Voice & Feedback', { cls: 'nb-r', text: '3' })}
           {renderNavItem('crisis', 'emergency', 'Crisis Management', { cls: 'nb-r', text: '1' })}
-          {renderNavItem('survey', 'biotech', 'Studio Riset (SKM)')}
+          {renderNavItem('survey', 'biotech', 'Studio Riset')}
           {renderNavItem('market', 'insights', 'Intelijen Pasar')}
 
           {/* ── PILAR 2: Relasi & Program Pasien ── */}
           <div className="ng">Relasi &amp; Program Pasien</div>
           {renderNavItem('simrsFollowUp', 'cloud_sync', 'Patient Relationship')}
-          {renderNavItem('studio', 'auto_awesome', 'Loyalty Program', { cls: 'nb-loy', text: 'AI' }, true)}
+          {renderNavItem('studio', 'auto_awesome', 'Loyalty Program', null, true)}
           {renderNavItem('community', 'groups', 'Komunitas Pasien')}
           {renderNavItem('promotion', 'campaign', 'Promosi & Edukasi')}
 
+          {/* ── PILAR 3: Tata Kelola & Keuangan (disembunyikan sementara) ──
+          <div className="ng">Tata Kelola &amp; Keuangan</div>
+          {renderNavItem('bpjsGuard', 'verified_user', 'BPJS Claim Guard')}
+          {renderNavItem('procurement', 'inventory_2', 'Pengadaan & RBA')}
+          */}
+
           {/* ── PENGATURAN ── */}
-          <div className="ng">Pengaturan</div>
-          {renderNavItem('aiCompanion', 'psychology', 'AI Companion', { cls: 'nb-loy', text: 'AI' }, true)}
+          <div className="ng">Pengaturan &amp; Audit</div>
+          {renderNavItem('history', 'history', 'Riwayat Aktivitas', { cls: 'nb-b', text: String(activityHistory.length) })}
+          {renderNavItem('aiCompanion', 'psychology', 'AI Companion', null, true)}
           {renderNavItem('roles', 'admin_panel_settings', 'Hak Akses & Pengguna')}
         </nav>
 
         <div className="sb-foot" style={{ flexDirection: 'column', alignItems: 'stretch', gap: '8px', padding: '10px 12px' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <div className="user-av" style={{ background: activeUser.color }}>
+            <div className="user-av" style={{ background: activeUser.color }} aria-hidden="true">
               {activeUser.avatar}
             </div>
             <div style={{ flex: 1, minWidth: 0 }}>
               <div className="user-name">{activeUser.name}</div>
-              <div className="user-role" style={{ color: activeUser.color, fontWeight: 700 }}>{activeUser.badge}</div>
+              <div className="user-role" style={{ color: activeUser.color, fontWeight: 600 }}>{activeUser.badge}</div>
             </div>
           </div>
 
           <div style={{ borderTop: '1px solid var(--line)', paddingTop: '6px' }}>
-            <label style={{ display: 'block', fontSize: '10px', color: 'var(--t3)', marginBottom: '4px', fontWeight: 700, letterSpacing: '.06em', textTransform: 'uppercase' }}>
+            <label htmlFor="persona-select" style={{ display: 'block', fontSize: '10px', color: 'var(--t3)', marginBottom: '4px', fontWeight: 700, letterSpacing: '.05em', textTransform: 'uppercase' }}>
               Simulasi Persona
             </label>
             <select
+              id="persona-select"
               className="persona-select"
               value={activeUserRoleId}
               onChange={(e) => setActiveUserRoleId(e.target.value)}>
-              <option value="superadmin">⚡ Super Admin (Instalasi IT &amp; SIMRS)</option>
-              <option value="direktur">👁️ Direktur Utama (Pemonitor Eksekutif)</option>
-              <option value="humas">🏥 Yanmas / Humas (Eksekutor Utama)</option>
-              <option value="promkes">📢 Promkes &amp; Pemasaran (Eksekutor)</option>
-              <option value="mutu">🔬 Komite Mutu / KMKP (Penerima Laporan)</option>
+              <option value="superadmin">Super Admin (Instalasi IT &amp; SIMRS)</option>
+              <option value="direktur">Direktur Utama (Pemonitor Eksekutif)</option>
+              <option value="humas">Yanmas / Humas (Eksekutor Utama)</option>
+              <option value="promkes">Promkes &amp; Pemasaran (Eksekutor)</option>
+              <option value="mutu">Komite Mutu / KMKP (Penerima Laporan)</option>
             </select>
           </div>
+
+          <button
+            type="button"
+            className="btn ghost sm"
+            onClick={async () => {
+              await PolicareApi.logout();
+              setSessionUser(null);
+            }}
+            style={{ width: '100%', justifyContent: 'center', fontSize: '12px', color: 'var(--t2)' }}
+          >
+            <span className="ic s" aria-hidden="true">logout</span> Keluar
+          </button>
         </div>
       </aside>
 
       <div className="main">
-        <div className="topbar">
+        <header className="topbar">
           <div className="tb-l">
             <button
+              type="button"
               className="tb-menu-btn"
               onClick={() => setIsMobileNavOpen(true)}
+              aria-label="Buka menu navigasi"
               title="Buka Navigasi">
-              <span className="ic">menu</span>
+              <span className="ic" aria-hidden="true">menu</span>
             </button>
             <div style={{ minWidth: 0 }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-                <h1 style={{ margin: 0, fontSize: '16px' }}>{META[activeTab]?.[0]}</h1>
+                <h1 style={{ margin: 0, fontSize: '15.5px' }}>{META[activeTab]?.[0]}</h1>
                 {currentTabAccess === 'VIEWER' && (
-                  <span style={{
-                    display: 'inline-flex', alignItems: 'center', gap: '4px',
-                    background: 'rgba(5,150,105,0.08)', color: '#059669',
-                    border: '1px solid rgba(5,150,105,0.2)', padding: '2px 8px',
-                    borderRadius: '12px', fontSize: '10.5px', fontWeight: 600
-                  }}>
-                    <span className="ic s" style={{ fontSize: '12px' }}>visibility</span> Mode Pantau
+                  <span className="bdg g" style={{ fontSize: '10.5px' }}>
+                    <span className="ic s" aria-hidden="true" style={{ fontSize: '12px' }}>visibility</span> Mode Pantau
                   </span>
                 )}
-                <span className="bdg" style={{ background: `${activeUser.color}12`, color: activeUser.color, border: `1px solid ${activeUser.color}30`, fontSize: '10.5px', fontWeight: 600 }}>
+                <span className="bdg n" style={{ fontSize: '10.5px' }}>
                   {activeUser.badge}
                 </span>
               </div>
@@ -736,70 +926,130 @@ export default function PolicareDashboard() {
           </div>
           <div className="tb-r" style={{ position: 'relative' }}>
               <button
-                className="btn sm"
+                type="button"
+                className={`btn sm ${isPiiMasked ? 'success' : 'amber'}`}
                 onClick={() => setIsSecurityModalOpen(true)}
-                style={{
-                  background: isPiiMasked ? 'var(--green-s)' : 'var(--amber-s)',
-                  borderColor: isPiiMasked ? 'var(--green-m)' : 'var(--amber-m)',
-                  color: isPiiMasked ? 'var(--green)' : 'var(--amber)',
-                  fontWeight: 600,
-                  fontSize: '11px',
-                  padding: '4px 10px',
-                  borderRadius: 'var(--rf)'
-                }}
+                style={{ fontSize: '11.5px', padding: '5px 10px' }}
                 title="Status Keamanan Data Pasien & Kepatuhan UU PDP (No. 27/2022)"
               >
-                <span className="ic s" style={{ fontSize: '13px' }}>{isPiiMasked ? 'verified_user' : 'lock_open'}</span>
+                <span className="ic s" aria-hidden="true" style={{ fontSize: '14px' }}>{isPiiMasked ? 'verified_user' : 'lock_open'}</span>
                 <span className="tb-btn-txt">{isPiiMasked ? 'UU PDP: PII Aktif' : 'Audit: PII Terbuka'}</span>
               </button>
 
               {getModuleAccessLevel('crisis') !== 'NO_ACCESS' && (
-                <button className="btn danger sm tb-action-btn" onClick={() => setActiveTab('crisis')}>
-                  <span className="ic s">add_alert</span><span className="tb-btn-txt">Tangani Krisis</span>
+                <button type="button" className="btn danger sm tb-action-btn" onClick={() => setActiveTab('crisis')}>
+                  <span className="ic s" aria-hidden="true">add_alert</span><span className="tb-btn-txt">Tangani Krisis</span>
                 </button>
               )}
-              <button className="btn ghost sm tb-action-btn" onClick={() => setIsExportModalOpen(true)}>
-                <span className="ic s">file_download</span><span className="tb-btn-txt">Unduh Laporan</span>
+              <button type="button" className="btn ghost sm tb-action-btn" onClick={() => setIsExportModalOpen(true)}>
+                <span className="ic s" aria-hidden="true">file_download</span><span className="tb-btn-txt">Unduh Laporan</span>
               </button>
-              <div
-                className="notif"
-                onClick={() => setIsNotificationOpen(!isNotificationOpen)}
-                title="Notifikasi & Peringatan Sistem">
-                <span className="ic">notifications</span>
-                <span className="notif-dot"></span>
-              </div>
-              <span className="tb-date" style={{ fontSize: '11px', color: 'var(--t3)', padding: '0 4px', whiteSpace: 'nowrap' }}>{currentTime}</span>
+              <button
+                type="button"
+                className={`btn sm tb-action-btn ${activeTab === 'history' ? 'pri' : 'ghost'}`}
+                onClick={() => setActiveTab('history')}
+                title="Buka Riwayat Aktivitas Lintas Modul"
+              >
+                <span className="ic s" aria-hidden="true">history</span>
+                <span className="tb-btn-txt">Riwayat ({activityHistory.length})</span>
+              </button>
+              {(() => {
+                const recentNotifs = activityHistory.slice(0, 5);
+                const unreadCount = recentNotifs.filter(n => !readNotifIds[n.id]).length;
+                const getNotifStyle = (type) => {
+                  if (type === 'crisis') return { icon: 'emergency', color: 'var(--red)', urgent: true };
+                  if (type === 'outreach') return { icon: 'chat', color: 'var(--teal)', urgent: false };
+                  if (type === 'patient_voice') return { icon: 'record_voice_over', color: 'var(--blue)', urgent: false };
+                  return { icon: 'notifications', color: 'var(--blue)', urgent: false };
+                };
+                return (
+                  <>
+                    <button
+                      type="button"
+                      className="notif"
+                      onClick={() => setIsNotificationOpen(!isNotificationOpen)}
+                      aria-label="Notifikasi sistem"
+                      aria-expanded={isNotificationOpen}
+                      title="Notifikasi & Peringatan Sistem">
+                      <span className="ic" aria-hidden="true">notifications</span>
+                      {unreadCount > 0 && <span className="notif-dot" aria-hidden="true"></span>}
+                    </button>
+                    <span className="tb-date" style={{ fontSize: '11px', color: 'var(--t3)', padding: '0 4px', whiteSpace: 'nowrap' }}>{currentTime}</span>
 
-              {isNotificationOpen && (
-                <div className="notif-dropdown">
-                  <div className="notif-hd">
-                    <strong style={{ fontSize: '13px', color: 'var(--t1)' }}>Pemberitahuan</strong>
-                    <span className="bdg r" style={{ fontSize: '10px' }}>3 Baru</span>
-                  </div>
-                  <div className="notif-item urgent" onClick={() => { setActiveTab('crisis'); setIsNotificationOpen(false); }}>
-                    <div className="notif-item-title" style={{ color: 'var(--red)' }}>
-                      <span className="ic s">emergency</span> Keluhan Dosis Obat — Poli Anak
-                    </div>
-                    <div className="notif-item-desc">Perlu respon cepat dalam 2 jam · Tingkat kritis tinggi</div>
-                  </div>
-                  <div className="notif-item" onClick={() => { setActiveTab('radar'); setIsNotificationOpen(false); }}>
-                    <div className="notif-item-title" style={{ color: 'var(--blue)' }}>
-                      <span className="ic s">call</span> Panggilan CS Baru
-                    </div>
-                    <div className="notif-item-desc">Ny. Ratna Safitri — Rujukan USG Poli Kandungan</div>
-                  </div>
-                  <div className="notif-item" onClick={() => { setActiveTab('studio'); setIsNotificationOpen(false); }}>
-                    <div className="notif-item-title" style={{ color: 'var(--loy)' }}>
-                      <span className="ic s">bolt</span> Autopilot Siap Kirim
-                    </div>
-                    <div className="notif-item-desc">3 pengingat WhatsApp siap dikirim ke pasien berisiko</div>
-                  </div>
-                </div>
-              )}
+                    {isNotificationOpen && (
+                      <div className="notif-dropdown" role="region" aria-label="Daftar pemberitahuan">
+                        <div className="notif-hd">
+                          <strong style={{ fontSize: '13px', color: 'var(--t1)' }}>Pemberitahuan</strong>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                            <span className={`bdg ${unreadCount > 0 ? 'r' : 'g'}`} style={{ fontSize: '10px' }}>
+                              {unreadCount > 0 ? `${unreadCount} Baru` : 'Semua Dibaca'}
+                            </span>
+                            {unreadCount > 0 && (
+                              <button
+                                type="button"
+                                className="btn ghost xs"
+                                style={{ fontSize: '10.5px', padding: '2px 6px' }}
+                                onClick={() => {
+                                  const allRead = {};
+                                  recentNotifs.forEach(n => { allRead[n.id] = true; });
+                                  setReadNotifIds(prev => ({ ...prev, ...allRead }));
+                                }}
+                              >
+                                Tandai Dibaca
+                              </button>
+                            )}
+                          </div>
+                        </div>
+                        {recentNotifs.map((n, idx) => {
+                          const st = getNotifStyle(n.type);
+                          const isRead = !!readNotifIds[n.id];
+                          return (
+                            <button
+                              key={n.id}
+                              type="button"
+                              className={`notif-item ${st.urgent && !isRead ? 'urgent' : ''}`}
+                              style={{
+                                width: '100%',
+                                textAlign: 'left',
+                                border: 'none',
+                                borderBottom: idx < recentNotifs.length - 1 ? '1px solid var(--line)' : 'none',
+                                background: isRead ? 'transparent' : undefined,
+                                opacity: isRead ? 0.72 : 1,
+                              }}
+                              onClick={() => {
+                                setReadNotifIds(prev => ({ ...prev, [n.id]: true }));
+                                if (n.sourceTab) setActiveTab(n.sourceTab);
+                                setIsNotificationOpen(false);
+                              }}
+                            >
+                              <div className="notif-item-title" style={{ color: st.color }}>
+                                <span className="ic s" aria-hidden="true">{st.icon}</span> {n.title}
+                              </div>
+                              <div className="notif-item-desc">
+                                {n.module} · {n.timestamp}
+                              </div>
+                            </button>
+                          );
+                        })}
+                        <div style={{ padding: '8px 12px', borderTop: '1px solid var(--line)', textAlign: 'center' }}>
+                          <button
+                            type="button"
+                            className="btn ghost xs"
+                            style={{ width: '100%', justifyContent: 'center' }}
+                            onClick={() => { setActiveTab('history'); setIsNotificationOpen(false); }}
+                          >
+                            Lihat Semua di Riwayat Aktivitas
+                          </button>
+                        </div>
+                      </div>
+                    )}
+                  </>
+                );
+              })()}
             </div>
-        </div>
+        </header>
 
-        <div className="content">
+        <main className="content">
           {currentTabAccess === 'NO_ACCESS' ? (
             <div className="access-denied">
               <div className="access-denied-icon">
@@ -811,88 +1061,168 @@ export default function PolicareDashboard() {
                 Berdasarkan kebijakan RBAC RSUD Daya, role ini tidak memiliki izin untuk membuka modul ini.
               </p>
               <div style={{ display: 'inline-flex', gap: '10px', flexWrap: 'wrap', justifyContent: 'center' }}>
-                <button className="btn pri" onClick={() => setActiveUserRoleId('superadmin')} style={{ background: '#4f30db', borderColor: '#4f30db' }}>
-                  <span className="ic s">admin_panel_settings</span> Beralih ke Super Admin (IT)
+                <button type="button" className="btn pri" onClick={() => setActiveUserRoleId('superadmin')}>
+                  <span className="ic s" aria-hidden="true">admin_panel_settings</span> Beralih ke Super Admin (IT)
                 </button>
-                <button className="btn ghost" onClick={() => setActiveTab('radar')} style={{ borderColor: 'rgba(185,28,28,0.3)', color: '#991b1b' }}>
+                <button type="button" className="btn ghost" onClick={() => setActiveTab('radar')} style={{ borderColor: 'rgba(185,28,28,0.3)', color: '#991b1b' }}>
                   Kembali ke Radar Layanan
                 </button>
               </div>
             </div>
           ) : (
             <>
-              <RadarScreen
-                feedbacks={feedbacks}
-                selectedFeedId={selectedFeedId}
-                onSelectFeedback={setSelectedFeedId}
-                onSubmitQuickReply={submitQuickReply}
-                onSubmitEscalation={submitEscalation}
-                onTriggerCrisis={handleTriggerCrisis}
-                active={activeTab === 'radar'}
-                accessLevel={currentTabAccess}
-                isPiiMasked={isPiiMasked}
-              />
-              <SimrsFollowUpScreen
-                active={activeTab === 'simrsFollowUp'}
-                onTriggerCrisis={handleTriggerCrisis}
-                outreachLogs={outreachLogs}
-                onTriggerWhatsAppReminder={triggerWhatsAppReminder}
-                accessLevel={currentTabAccess}
-                isPiiMasked={isPiiMasked}
-                showToast={showToast}
-              />
-              <CrisisScreen
-                feedbacks={feedbacks}
-                onSubmitEscalation={submitEscalation}
-                onSubmitProcess={submitProcess}
-                onSubmitQuickReply={submitQuickReply}
-                active={activeTab === 'crisis'}
-                accessLevel={currentTabAccess}
-              />
-              <SurveyScreen
-                surveys={surveys}
-                onOpenSurveyModal={() => setIsSurveyModalOpen(true)}
-                onTriggerCrisis={handleTriggerCrisis}
-                active={activeTab === 'survey'}
-                API_URL={API_URL}
-                accessLevel={currentTabAccess}
-              />
-              <StudioScreen
-                rules={rules}
-                sintetaMessages={sintetaMessages}
-                onSendSintetaMessage={sendSintetaMessage}
-                onSelectSintetaPrompt={selectSintetaPrompt}
-                onApplyAICampaign={applyAICampaign}
-                onRulePointsChange={handleRulePointsChange}
-                onSaveRulePoints={saveRulePoints}
-                onRunLoyaltySimulation={runLoyaltySimulation}
-                outreachLogs={outreachLogs}
-                remindedPatients={remindedPatients}
-                onTriggerWhatsAppReminder={triggerWhatsAppReminder}
-                active={activeTab === 'studio'}
-                accessLevel={currentTabAccess}
-                isPiiMasked={isPiiMasked}
-              />
-              <CommunityScreen active={activeTab === 'community'} accessLevel={currentTabAccess} />
-              <MarketScreen active={activeTab === 'market'} accessLevel={currentTabAccess} />
-              <PromotionScreen active={activeTab === 'promotion'} accessLevel={currentTabAccess} />
-              <AiCompanionScreen active={activeTab === 'aiCompanion'} accessLevel={currentTabAccess} />
-              <RoleManagementScreen
-                active={activeTab === 'roles'}
-                currentRoleId={activeUserRoleId}
-                onSwitchRole={(rId) => setActiveUserRoleId(rId)}
-                roles={roles}
-                onUpdateRoles={setRoles}
-                users={users}
-                onUpdateUsers={setUsers}
-                accessLevel={currentTabAccess}
-              />
+            <Suspense fallback={<div className="card" style={{ padding: '24px', textAlign: 'center', color: 'var(--t3)' }}>Memuat modul...</div>}>
+              {activeTab === 'radar' && (
+                <RadarScreen
+                  feedbacks={feedbacks}
+                  selectedFeedId={selectedFeedId}
+                  onSelectFeedback={setSelectedFeedId}
+                  onSubmitQuickReply={submitQuickReply}
+                  onSubmitEscalation={submitEscalation}
+                  onTriggerCrisis={handleTriggerCrisis}
+                  active
+                  accessLevel={currentTabAccess}
+                  isPiiMasked={isPiiMasked}
+                  onLogActivity={addActivityLog}
+                  currentUserName={activeUser.name}
+                  onOpenHistory={(filter = 'Semua') => {
+                    setHistoryFilter(filter);
+                    setActiveTab('history');
+                  }}
+                />
+              )}
+              {activeTab === 'simrsFollowUp' && (
+                <SimrsFollowUpScreen
+                  active
+                  onTriggerCrisis={handleTriggerCrisis}
+                  outreachLogs={outreachLogs}
+                  onTriggerWhatsAppReminder={triggerWhatsAppReminder}
+                  onLogActivity={addActivityLog}
+                  onOpenHistory={(filter = 'outreach') => {
+                    setHistoryFilter(filter);
+                    setActiveTab('history');
+                  }}
+                  accessLevel={currentTabAccess}
+                  isPiiMasked={isPiiMasked}
+                  showToast={showToast}
+                />
+              )}
+              {activeTab === 'crisis' && (
+                <CrisisScreen
+                  feedbacks={feedbacks}
+                  onSubmitEscalation={submitEscalation}
+                  onSubmitProcess={submitProcess}
+                  onSubmitQuickReply={submitQuickReply}
+                  active
+                  accessLevel={currentTabAccess}
+                />
+              )}
+              {activeTab === 'survey' && (
+                <SurveyScreen
+                  surveys={surveys}
+                  onOpenSurveyModal={() => setIsSurveyModalOpen(true)}
+                  onTriggerCrisis={handleTriggerCrisis}
+                  active
+                  accessLevel={currentTabAccess}
+                  showToast={showToast}
+                />
+              )}
+              {activeTab === 'studio' && (
+                <StudioScreen
+                  rules={rules}
+                  policareAiMessages={policareAiMessages}
+                  onSendPolicareAiMessage={sendPolicareAiMessage}
+                  onSelectPolicareAiPrompt={selectPolicareAiPrompt}
+                  onApplyAICampaign={applyAICampaign}
+                  onRulePointsChange={handleRulePointsChange}
+                  onSaveRulePoints={saveRulePoints}
+                  onRunLoyaltySimulation={runLoyaltySimulation}
+                  outreachLogs={outreachLogs}
+                  remindedPatients={remindedPatients}
+                  onTriggerWhatsAppReminder={triggerWhatsAppReminder}
+                  active
+                  accessLevel={currentTabAccess}
+                  isPiiMasked={isPiiMasked}
+                  showToast={showToast}
+                  onLogActivity={addActivityLog}
+                />
+              )}
+              {activeTab === 'community' && (
+                <CommunityScreen
+                  active
+                  accessLevel={currentTabAccess}
+                  showToast={showToast}
+                  onLogActivity={addActivityLog}
+                />
+              )}
+              {activeTab === 'market' && (
+                <MarketScreen
+                  active
+                  accessLevel={currentTabAccess}
+                  onLogActivity={addActivityLog}
+                  showToast={showToast}
+                  onNavigateModule={(tabId) => setActiveTab(tabId)}
+                />
+              )}
+              {activeTab === 'promotion' && (
+                <PromotionScreen
+                  active
+                  accessLevel={currentTabAccess}
+                  showToast={showToast}
+                  onLogActivity={addActivityLog}
+                />
+              )}
+              {activeTab === 'aiCompanion' && (
+                <AiCompanionScreen active accessLevel={currentTabAccess} />
+              )}
+              {activeTab === 'roles' && (
+                <RoleManagementScreen
+                  active
+                  currentRoleId={activeUserRoleId}
+                  onSwitchRole={(rId) => setActiveUserRoleId(rId)}
+                  roles={roles}
+                  onUpdateRoles={setRoles}
+                  users={users}
+                  onUpdateUsers={setUsers}
+                  accessLevel={currentTabAccess}
+                  showToast={showToast}
+                />
+              )}
+              {activeTab === 'history' && (
+                <HistoryScreen
+                  active
+                  activities={activityHistory}
+                  activeFilter={historyFilter}
+                  onChangeFilter={setHistoryFilter}
+                  onNavigateModule={(tabId) => setActiveTab(tabId)}
+                  accessLevel={currentTabAccess}
+                />
+              )}
+              {activeTab === 'bpjsGuard' && (
+                <BpjsClaimGuardScreen
+                  active
+                  isPiiMasked={isPiiMasked}
+                  accessLevel={currentTabAccess}
+                />
+              )}
+              {activeTab === 'procurement' && (
+                <ProcurementScreen
+                  active
+                  accessLevel={currentTabAccess}
+                  showToast={showToast}
+                />
+              )}
+            </Suspense>
             </>
           )}
-        </div>
+        </main>
       </div>
 
-      <SurveyModal isOpen={isSurveyModalOpen} onClose={() => setIsSurveyModalOpen(false)} onSurveyCreated={fetchSurveys} API_URL={API_URL} />
+      {isSurveyModalOpen && (
+        <Suspense fallback={null}>
+          <SurveyModal isOpen={isSurveyModalOpen} onClose={() => setIsSurveyModalOpen(false)} onSurveyCreated={fetchSurveys} showToast={showToast} />
+        </Suspense>
+      )}
 
       {isExportModalOpen && (
         <div className="modal-overlay" onClick={(e) => e.target.classList.contains('modal-overlay') && setIsExportModalOpen(false)}>
@@ -960,10 +1290,71 @@ export default function PolicareDashboard() {
                 type="button"
                 className="btn pri"
                 onClick={() => {
-                  showToast('Laporan Diunduh', `${exportScope} berhasil diekspor dalam format ${exportFormat}.`, 'success');
+                  const safeSlug = exportScope.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+                  if (exportFormat === 'PDF') {
+                    setIsExportModalOpen(false);
+                    addActivityLog({
+                      type: 'import',
+                      module: 'Ekspor Laporan',
+                      sourceTab: activeTab,
+                      title: `Ekspor PDF: ${exportScope}`,
+                      description: `Membuka dialog cetak PDF untuk cakupan "${exportScope}".`,
+                      target: 'Arsip RSUD Daya',
+                      channel: 'Print / PDF',
+                    });
+                    showToast('Siap Cetak PDF', `Membuka tampilan cetak untuk ${exportScope}.`, 'success');
+                    setTimeout(() => window.print(), 200);
+                    return;
+                  }
+
+                  const escapeCsv = (val) => `"${String(val ?? '').replace(/"/g, '""')}"`;
+                  const rows = [
+                    ['ID', 'Waktu', 'Kategori', 'Modul', 'Judul', 'Deskripsi', 'Pelaku', 'Target', 'Saluran'],
+                    ...activityHistory
+                      .filter(item => {
+                        if (exportScope === 'Semua Modul') return true;
+                        if (exportScope === 'Voice & Feedback') return item.type === 'patient_voice' || item.type === 'staff_voice';
+                        if (exportScope === 'Crisis Audit Trail') return item.type === 'crisis';
+                        if (exportScope === 'SKM Report') return item.type === 'survey';
+                        if (exportScope === 'Loyalty Outreach') return item.type === 'outreach';
+                        return true;
+                      })
+                      .map(item => [
+                        item.id,
+                        `${item.dateGroup || ''} ${item.timestamp || ''}`.trim(),
+                        item.type,
+                        item.module,
+                        item.title,
+                        item.description,
+                        item.actor,
+                        item.target,
+                        item.channel,
+                      ])
+                  ];
+                  const csvContent = '\uFEFF' + rows.map(r => r.map(escapeCsv).join(',')).join('\n');
+                  const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+                  const url = URL.createObjectURL(blob);
+                  const link = document.createElement('a');
+                  link.href = url;
+                  link.setAttribute('download', `policare-${safeSlug}-${new Date().toISOString().slice(0, 10)}.csv`);
+                  document.body.appendChild(link);
+                  link.click();
+                  document.body.removeChild(link);
+                  URL.revokeObjectURL(url);
+
+                  addActivityLog({
+                    type: 'import',
+                    module: 'Ekspor Laporan',
+                    sourceTab: activeTab,
+                    title: `Unduh Laporan ${exportFormat}: ${exportScope}`,
+                    description: `Berhasil mengunduh ${rows.length - 1} baris data audit dalam format ${exportFormat}.`,
+                    target: 'Arsip RSUD Daya',
+                    channel: 'Ekspor CSV',
+                  });
+                  showToast('Laporan Diunduh', `${exportScope} (${rows.length - 1} baris) berhasil diunduh.`, 'success');
                   setIsExportModalOpen(false);
                 }}>
-                <span className="ic s">download</span> Unduh Sekarang
+                <span className="ic s" aria-hidden="true">download</span> Unduh Sekarang
               </button>
             </div>
           </div>
@@ -1019,7 +1410,7 @@ export default function PolicareDashboard() {
                   <p style={{ fontSize: '11.5px', color: isPiiMasked ? 'var(--green)' : 'var(--amber)', margin: '4px 0 0', lineHeight: 1.45 }}>
                     {isPiiMasked
                       ? 'Saat ini nomor telepon (0812-****-8899), NIK, dan No. RM pasien otomatis disamarkan di seluruh layar untuk kepatuhan etika medis & demonstrasi.'
-                      : '⚠️ Perhatian: Mode audit data mentah aktif. Seluruh akses tampilan data pasien yang terbuka dicatat secara permanen ke Audit Trail RSUD Daya.'}
+                      : 'Perhatian: Mode audit data mentah aktif. Seluruh akses tampilan data pasien yang terbuka dicatat secara permanen ke Audit Trail RSUD Daya.'}
                   </p>
                 </div>
                 <label className="toggle-switch">
@@ -1044,7 +1435,7 @@ export default function PolicareDashboard() {
               <div style={{ padding: '14px', borderRadius: 'var(--r12)', background: 'var(--srf2)', border: '1.5px solid var(--line)' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '6px' }}>
                   <span className="ic s" style={{ color: 'var(--loy)' }}>smart_toy</span>
-                  <strong style={{ fontSize: '12.5px', color: 'var(--t1)' }}>Garansi Isolasi Sinteta AI (Zero Data Retention)</strong>
+                  <strong style={{ fontSize: '12.5px', color: 'var(--t1)' }}>Garansi Isolasi Policare AI (Zero Data Retention)</strong>
                 </div>
                 <div style={{ fontSize: '11.5px', color: 'var(--t2)', lineHeight: 1.5 }}>
                   Model AI hanya memproses ringkasan keluhan secara lokal dan terisolasi. Rekam medis pasien <strong>tidak pernah disimpan</strong>, <strong>tidak dijadikan bahan pelatihan model publik</strong>, dan tidak meninggalkan server internal RSUD Daya Kota Makassar.

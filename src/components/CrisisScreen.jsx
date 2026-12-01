@@ -1,11 +1,12 @@
 import { useState, useEffect } from 'react';
+import { PolicareApi } from '../services/policareApi';
 
 /* ─────────────────────────────────────────────────────────────────────────────
  *  CrisisScreen.jsx — Crisis Management Center (Pilar 1: Issue & Crisis Resolution)
  *
  *  Fitur Utama:
  *  1. Monitoring Sinyal Krisis dari Voice & Feedback Pasien & Hasil Riset SKM
- *  2. Sinteta AI Risk Analyzer & Rekomendasi Penanganan Cepat
+ *  2. Policare AI Risk Analyzer & Rekomendasi Penanganan Cepat
  *  3. Mekanisme Pemberitahuan ke Bagian Mutu (KMKP) untuk Verifikasi Data Pasien di SIMRS
  *  4. Human-in-the-Loop Decision (Terima, Modifikasi, atau Tolak AI)
  *  5. Rekam Jejak (Audit Trail) Lengkap dan Terkunci
@@ -66,8 +67,8 @@ export default function CrisisScreen({
       },
       handlingDecision: 'Menunggu Keputusan',
       auditTrail: [
-        { time: '08:30 WITA', user: 'System (Sinteta AI)', event: 'Sinyal Krisis masuk dari 📡 Radar Suara Pasien (WA CS).' },
-        { time: '08:32 WITA', user: 'Sinteta AI', event: 'Penilaian risiko reputasi otomatis (Level: KRITIS). Draf rekomendasi & pemberitahuan Mutu dibuat.' }
+        { time: '08:30 WITA', user: 'System (Policare AI)', event: 'Sinyal Krisis masuk dari 📡 Radar Suara Pasien (WA CS).' },
+        { time: '08:32 WITA', user: 'Policare AI', event: 'Penilaian risiko reputasi otomatis (Level: KRITIS). Draf rekomendasi & pemberitahuan Mutu dibuat.' }
       ]
     },
     {
@@ -93,7 +94,7 @@ export default function CrisisScreen({
       handlingDecision: 'Saran AI Diterima',
       auditTrail: [
         { time: 'Kemarin 14:15', user: 'System (RisetHub)', event: 'Hasil survey riset SKM disinkronisasi. Temuan kritis terdeteksi (42% keluhan biaya).' },
-        { time: 'Kemarin 14:20', user: 'Sinteta AI', event: 'Membuat draf program transparansi biaya & SOP baru.' },
+        { time: 'Kemarin 14:20', user: 'Policare AI', event: 'Membuat draf program transparansi biaya & SOP baru.' },
         { time: 'Kemarin 15:00', user: 'Bpk. Fajar (Humas PR)', event: 'Pemberitahuan terkirim ke Bagian Mutu (KMKP) untuk telaah alur SIMRS Billing.' }
       ]
     },
@@ -155,7 +156,7 @@ export default function CrisisScreen({
           handlingDecision: 'Menunggu Keputusan',
           auditTrail: f.auditTrail || [
             { time: f.time || 'Baru saja', user: 'System (Radar Layanan)', event: `Sinyal krisis masuk via ${f.channel || 'Sistem'}.` },
-            { time: 'Baru saja', user: 'Sinteta AI', event: 'Penilaian risiko reputasi otomatis (Level: KRITIS).' }
+            { time: 'Baru saja', user: 'Policare AI', event: 'Penilaian risiko reputasi otomatis (Level: KRITIS).' }
           ]
         }));
 
@@ -343,6 +344,7 @@ export default function CrisisScreen({
 
   // Resolve Crisis
   const handleResolveCrisis = (crisisId) => {
+    PolicareApi.resolveCrisisIncident(crisisId, 'Krisis resmi ditandai SELESAI & Rekam Jejak dikunci.');
     setCrisisItems(prev => prev.map(item => {
       if (item.id === crisisId) {
         return {
@@ -707,10 +709,10 @@ export default function CrisisScreen({
                 </div>
               </div>
 
-              {/* SINTETA AI RECOMMENDATION PANEL */}
+              {/* POLICARE AI RECOMMENDATION PANEL */}
               <div style={{ background: 'var(--blue-s)', border: '1px solid var(--blue-m)', borderRadius: 'var(--r10)', padding: '12px', marginBottom: '14px' }}>
                 <div style={{ fontSize: '12px', fontWeight: 700, color: 'var(--blue)', marginBottom: '8px', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                  <span className="ic s">psychology</span> Analisis &amp; Rekomendasi Sinteta AI
+                  <span className="ic s">psychology</span> Analisis &amp; Rekomendasi Policare AI
                 </div>
 
                 {/* DECISION SELECTOR */}
@@ -973,7 +975,7 @@ export default function CrisisScreen({
               </div>
               <div>
                 <div className="modal-title">Laporan Krisis untuk Pimpinan</div>
-                <div className="modal-sub">Executive briefing disusun otomatis oleh Humas &amp; Sinteta AI</div>
+                <div className="modal-sub">Executive briefing disusun otomatis oleh Humas &amp; Policare AI</div>
               </div>
               <button className="modal-close" onClick={() => setShowExecutiveBriefing(false)}>
                 <span className="ic s">close</span>
@@ -1004,7 +1006,7 @@ export default function CrisisScreen({
 
             <div className="modal-ft">
               <button className="btn ghost" onClick={() => setShowExecutiveBriefing(false)}>Tutup</button>
-              <button className="btn pri" onClick={() => { alert('🖨️ Laporan Executive Briefing PDF sedang diunduh!'); setShowExecutiveBriefing(false); }}>
+              <button className="btn pri" onClick={() => { showToast('🖨️ Laporan Executive Briefing PDF sedang diunduh!'); setShowExecutiveBriefing(false); }}>
                 <span className="ic s">download</span> Unduh PDF
               </button>
             </div>
