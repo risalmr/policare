@@ -218,7 +218,7 @@ export default function SurveyModal({ isOpen, onClose, onSurveyCreated, API_URL 
             {dataSource === 'SIMRS Direct API' && (
               <div style={{ marginBottom: '14px', padding: '8px 12px', borderRadius: '8px', background: 'var(--green-s)', border: '1px solid var(--green-m)', fontSize: '11.5px', color: 'var(--green)', display: 'flex', alignItems: 'center', gap: '6px' }}>
                 <span className="ic s">sync</span>
-                <span>Terhubung dengan SIMRS RSUD Daya secara real-time. Target otomatis disinkronkan.</span>
+                <span>SIMRS belum tersambung. Target di sini hanya contoh.</span>
               </div>
             )}
 
@@ -478,13 +478,6 @@ export default function SurveyModal({ isOpen, onClose, onSurveyCreated, API_URL 
                   <div style={{ fontSize: '10.5px', color: 'var(--t3)' }}>Tersedia untuk {selectedLocations.join(', ')}</div>
                 </div>
               </div>
-              <button
-                type="button"
-                className="btn pri sm"
-                onClick={() => alert(`🖨️ Menyiapkan cetak Standee Barcode Meja untuk ${selectedLocations.length} titik lokasi.`)}
-                style={{ background: '#10b981', fontSize: '11px' }}>
-                <span className="ic s">print</span> Cetak Barcode Meja
-              </button>
             </div>
 
             <div style={{ display: 'flex', gap: '10px', marginBottom: '12px' }}>
@@ -509,7 +502,7 @@ export default function SurveyModal({ isOpen, onClose, onSurveyCreated, API_URL 
               <div style={{ textAlign: 'center', marginBottom: '14px' }}>
                 <span className="ic l" style={{ color: 'var(--blue)', fontSize: '32px' }}>analytics</span>
                 <div style={{ fontSize: '14px', fontWeight: '700', color: 'var(--t1)', marginTop: '6px' }}>{name ? `Laporan ${name}` : 'Laporan Survey Layanan'}</div>
-                <div style={{ fontSize: '11px', color: 'var(--t3)', marginTop: '2px' }}>Dihasilkan secara otomatis oleh Sinteta AI</div>
+                <div style={{ fontSize: '11px', color: 'var(--t3)', marginTop: '2px' }}>Contoh tampilan laporan, bukan hasil survei nyata</div>
               </div>
               <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', fontSize: '12px', color: 'var(--t2)' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between' }}><span>Segment Terpilih:</span><strong>{segment}</strong></div>
@@ -518,7 +511,6 @@ export default function SurveyModal({ isOpen, onClose, onSurveyCreated, API_URL 
                 <div style={{ display: 'flex', justifyContent: 'space-between' }}><span>Rekomendasi AI:</span><strong style={{ color: 'var(--blue)' }}>Tingkatkan staf apotek di jam sibuk</strong></div>
               </div>
             </div>
-            <button className="btn loy" style={{ width: '100%', justifyContent: 'center', marginTop: '4px' }} onClick={() => alert('Laporan Survey PDF berhasil diunduh!')}><span className="ic s">download</span>Unduh Laporan (PDF)</button>
           </div>
         )}
 
