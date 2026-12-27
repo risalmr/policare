@@ -1,0 +1,32 @@
+# Satu alamat untuk semuanya: /api/* diteruskan ke backend, sisanya berkas frontend.
+{
+	admin off
+	servers {
+		# HTTPS ditangani Tailscale di depan Caddy; ambil IP pengguna dari header yang dikirimnya.
+		trusted_proxies static private_ranges
+	}
+}
+
+:80 {
+	encode zstd gzip
+	header {
+		X-Content-Type-Options nosniff
+		X-Frame-Options SAMEORIGIN
+		Referrer-Policy same-origin
+		-Server
+	}
+
+	handle /api/* {
+		reverse_proxy api:3000
+	}
+
+	handle {
+		root * /srv
+		# Berkas di /assets namanya berubah tiap build, aman disimpan lama. Halaman utama selalu dicek ulang.
+		header /assets/* Cache-Control "public, max-age=31536000, immutable"
+		@halaman not path /assets/*
+		header @halaman Cache-Control "no-cache"
+		try_files {path} /index.html
+		file_server
+	}
+}

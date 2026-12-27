@@ -1,0 +1,11 @@
+.git
+node_modules
+dist
+.env
+.env.*
+Knowledge Resources
+*.pdf
+*.xlsx
+*.zip
+.DS_Store
+__MACOSX
