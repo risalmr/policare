@@ -794,6 +794,33 @@ export const PolicareApi = {
     return createResponse(true, clean, 'Realisasi pengadaan dicatat');
   },
 
+  async getAiKnowledge() {
+    try {
+      const res = await secureFetch(`${API_BASE_URL}/api/v1/ai/knowledge`);
+      if (res.ok) return await res.json();
+    } catch (e) {}
+    return createResponse(true, null, 'Menggunakan basis pengetahuan lokal');
+  },
+
+  async createAiKnowledge(doc) {
+    try {
+      const res = await secureFetch(`${API_BASE_URL}/api/v1/ai/knowledge`, {
+        method: 'POST',
+        body: JSON.stringify(doc)
+      });
+      if (res.ok) return await res.json();
+    } catch (e) {}
+    return createResponse(true, doc, 'Dokumen knowledge disimpan secara lokal');
+  },
+
+  async getAiUsage() {
+    try {
+      const res = await secureFetch(`${API_BASE_URL}/api/v1/ai/usage`);
+      if (res.ok) return await res.json();
+    } catch (e) {}
+    return createResponse(true, { totalCalls: 0, byChannel: {}, recentLogs: [] }, 'Data penggunaan AI lokal');
+  },
+
   async chatPolicareAi(message, context = {}) {
     const cleanMsg = sanitizeInput(message);
     try {
@@ -804,6 +831,25 @@ export const PolicareApi = {
       if (res.ok) return await res.json();
     } catch (e) {}
     return createResponse(true, { reply: null, offlineFallback: true }, 'Policare AI lokal aktif');
+  },
+
+  async getPublicSiteConfig() {
+    try {
+      const res = await secureFetch(`${API_BASE_URL}/api/v1/public-site/config`);
+      if (res.ok) return await res.json();
+    } catch (e) {}
+    return createResponse(true, null, 'Menggunakan konfigurasi lokal');
+  },
+
+  async savePublicSiteConfig(config) {
+    try {
+      const res = await secureFetch(`${API_BASE_URL}/api/v1/public-site/config`, {
+        method: 'PUT',
+        body: JSON.stringify(config)
+      });
+      if (res.ok) return await res.json();
+    } catch (e) {}
+    return createResponse(true, config, 'Konfigurasi website publik disimpan secara lokal');
   }
 };
 

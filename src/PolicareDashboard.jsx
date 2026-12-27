@@ -18,6 +18,7 @@ const RoleManagementScreen = lazy(() => import('./components/RoleManagementScree
 const HistoryScreen = lazy(() => import('./components/HistoryScreen'));
 const BpjsClaimGuardScreen = lazy(() => import('./components/BpjsClaimGuardScreen'));
 const ProcurementScreen = lazy(() => import('./components/ProcurementScreen'));
+const WebsitePublikScreen = lazy(() => import('./components/WebsitePublikScreen'));
 const LoginScreen = lazy(() => import('./components/LoginScreen'));
 import { PolicareApi } from './services/policareApi';
 import { PiiMasker, SecuritySession } from './utils/security';
@@ -430,6 +431,7 @@ export default function PolicareDashboard() {
     studio:       ['Loyalty Program', 'Rancang program loyalitas & kelola 4 jalur pengiriman intervensi pasien'],
     community:    ['Komunitas Pasien', 'Kelola grup komunitas sebagai sumber insight organik dan akuisisi pasien baru'],
     promotion:    ['Promosi & Edukasi', 'Produksi dan distribusikan konten edukasi ke segmen audiens yang tepat'],
+    publicSite:   ['Chatbot Website Eksternal', 'Atur tampilan, sapaan, dan kode embed widget chatbot untuk website resmi RS'],
     aiCompanion:  ['Pengaturan AI Companion', 'Kelola persona, basis pengetahuan, dan koneksi saluran Policare AI'],
     roles:        ['Manajemen Pengguna & Hak Akses', 'Kelola daftar pengguna, penetapan role, dan izin modul (Admin, Editor, Viewer)'],
     history:      ['Riwayat Aktivitas', 'Log terpusat seluruh tindak lanjut akar masalah, respon pasien, aspirasi nakes & aksi lintas modul'],
@@ -842,6 +844,7 @@ export default function PolicareDashboard() {
           {renderNavItem('studio', 'auto_awesome', 'Loyalty Program', null, true)}
           {renderNavItem('community', 'groups', 'Komunitas Pasien')}
           {renderNavItem('promotion', 'campaign', 'Promosi & Edukasi')}
+          {renderNavItem('publicSite', 'forum', 'Chatbot Website Eksternal')}
 
           {/* ── PILAR 3: Tata Kelola & Keuangan (disembunyikan sementara) ──
           <div className="ng">Tata Kelola &amp; Keuangan</div>
@@ -1166,6 +1169,14 @@ export default function PolicareDashboard() {
               )}
               {activeTab === 'promotion' && (
                 <PromotionScreen
+                  active
+                  accessLevel={currentTabAccess}
+                  showToast={showToast}
+                  onLogActivity={addActivityLog}
+                />
+              )}
+              {activeTab === 'publicSite' && (
+                <WebsitePublikScreen
                   active
                   accessLevel={currentTabAccess}
                   showToast={showToast}

@@ -1,5 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import AiPatientInfoHub from './AiPatientInfoHub';
+import { PolicareApi } from '../services/policareApi';
 
 /* ─────────────────────────────────────────────────────────────────────────────
  *  AiCompanionScreen.jsx — Repository & Pengaturan AI Companion (Policare AI)
@@ -18,6 +19,20 @@ export default function AiCompanionScreen({ active }) {
   const [activeTab, setActiveTab] = useState('patient-info'); // 'patient-info' | 'knowledge' | 'simrs-sync' | 'guardrails' | 'cost-saver' | 'channels' | 'analytics'
   const [selectedSpaceFilter, setSelectedSpaceFilter] = useState('all'); // 'all' | 'public' | 'internal' | 'hybrid'
   const [toastMsg, setToastMsg] = useState(null);
+  const [aiUsage, setAiUsage] = useState({ totalCalls: 0, byChannel: {}, recentLogs: [] });
+
+  const loadAiUsage = async () => {
+    const res = await PolicareApi.getAiUsage();
+    if (res?.success && res?.data) {
+      setAiUsage(res.data);
+    }
+  };
+
+  useEffect(() => {
+    if (activeTab === 'analytics') {
+      loadAiUsage();
+    }
+  }, [activeTab]);
 
   // Helper toast notification
   const showToast = (msg) => {
@@ -192,6 +207,12 @@ export default function AiCompanionScreen({ active }) {
     };
 
     setKnowledgeList([newDoc, ...knowledgeList]);
+    PolicareApi.createAiKnowledge({
+      name: newDoc.name,
+      category: newDoc.category,
+      space: newDoc.space,
+      content: `${newDoc.name} (${newDoc.category}) — ${newDoc.desc}`,
+    });
     setShowUploadModal(false);
     setDocName('');
     showToast(`✅ Dokumen "${docName}" berhasil diindeks ke ${spaceLabel}`);
@@ -947,6 +968,55 @@ export default function AiCompanionScreen({ active }) {
        * ═════════════════════════════════════════════════════════════════════*/}
       {activeTab === 'analytics' && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+          <div className="card">
+            <div className="card-hd">
+              <div className="card-hd-l">
+                <div className="card-title">Penggunaan AI Real-Time</div>
+                <div className="card-sub">Rekam jejak interaksi Policare AI dari seluruh kanal (Copilot, Widget Eksternal, &amp; WhatsApp)</div>
+              </div>
+              <button type="button" className="btn ghost xs" onClick={loadAiUsage}>
+                <span className="ic s" aria-hidden="true">refresh</span> Refresh
+              </button>
+            </div>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '10px', marginBottom: '12px' }}>
+              <div style={{ padding: '10px 12px', background: 'var(--srf2)', borderRadius: '8px', border: '1px solid var(--line)' }}>
+                <div style={{ fontSize: '11px', color: 'var(--t3)', fontWeight: 600 }}>Total Interaksi AI</div>
+                <div style={{ fontSize: '20px', fontWeight: 700, color: 'var(--blue)' }}>{aiUsage.totalCalls || 0}</div>
+              </div>
+              <div style={{ padding: '10px 12px', background: 'var(--srf2)', borderRadius: '8px', border: '1px solid var(--line)' }}>
+                <div style={{ fontSize: '11px', color: 'var(--t3)', fontWeight: 600 }}>Widget Website</div>
+                <div style={{ fontSize: '20px', fontWeight: 700, color: 'var(--t1)' }}>{aiUsage.byChannel?.embed || 0}</div>
+              </div>
+              <div style={{ padding: '10px 12px', background: 'var(--srf2)', borderRadius: '8px', border: '1px solid var(--line)' }}>
+                <div style={{ fontSize: '11px', color: 'var(--t3)', fontWeight: 600 }}>WhatsApp Auto-Reply</div>
+                <div style={{ fontSize: '20px', fontWeight: 700, color: 'var(--green)' }}>{aiUsage.byChannel?.whatsapp || 0}</div>
+              </div>
+            </div>
+            {(aiUsage.recentLogs || []).length === 0 ? (
+              <div style={{ fontSize: '12.5px', color: 'var(--t3)', padding: '8px 0' }}>
+                Belum ada interaksi AI tercatat pada sesi server ini.
+              </div>
+            ) : (
+              <table className="tbl" style={{ fontSize: '12px' }}>
+                <thead>
+                  <tr>
+                    <th>Kanal</th>
+                    <th>Pertanyaan (PII Ter-redaksi)</th>
+                    <th>Ringkasan Jawaban</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {aiUsage.recentLogs.slice(0, 8).map((log) => (
+                    <tr key={log.id}>
+                      <td><span className="bdg b">{log.channel || 'copilot'}</span></td>
+                      <td>{log.prompt}</td>
+                      <td style={{ color: 'var(--t2)' }}>{String(log.reply || '').slice(0, 90)}{String(log.reply || '').length > 90 ? '...' : ''}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+          </div>
           <div className="g21">
             <div className="card">
               <div className="card-hd"><div className="card-hd-l"><div className="card-title">Top 5 Pertanyaan Paling Sering Ditanyakan Pasien RSUD Daya</div></div></div>
