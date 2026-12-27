@@ -13,6 +13,7 @@ import MarketScreen from './components/MarketScreen';
 import HistoryScreen from './components/HistoryScreen';
 import PromotionScreen from './components/PromotionScreen';
 import AiCompanionScreen from './components/AiCompanionScreen';
+import WebsitePublikScreen from './components/WebsitePublikScreen';
 import RoleManagementScreen from './components/RoleManagementScreen';
 import { PiiMasker } from './utils/security';
 
@@ -28,6 +29,7 @@ const PROTOTYPE_TABS = {
   community: 'Komunitas dan anggota di sini bukan data nyata.',
   promotion: 'Konten dan angka kampanye di sini bukan data nyata; belum ada kanal yang tersambung.',
   aiCompanion: 'AI, SIMRS, dan WhatsApp belum tersambung; dokumen, log, dan jawaban di sini hanya contoh.',
+  publicSite: 'Widget belum terpasang di website mana pun dan AI belum tersambung; pratinjau hanya memberi jawaban contoh.',
   history: 'Hanya memuat aksi sejak halaman ini dibuka, ditambah beberapa baris berlabel "Contoh". Log resmi ada di server dan belum bisa dibuka dari sini.',
 };
 
@@ -139,7 +141,11 @@ export default function PolicareDashboard({ user, onLogout }) {
   };
 
   // Riwayat belum menjadi modul di server (T19), isinya hanya aksi di browser ini: semua role boleh melihat.
-  const getModuleAccessLevel = (moduleId) => moduleId === 'history' ? 'VIEWER' : user.modules?.[moduleId] || 'NO_ACCESS';
+  // Chatbot website adalah salah satu saluran AI Companion, jadi hak aksesnya mengikuti modul itu.
+  const getModuleAccessLevel = (moduleId) => {
+    if (moduleId === 'history') return 'VIEWER';
+    return user.modules?.[moduleId === 'publicSite' ? 'aiCompanion' : moduleId] || 'NO_ACCESS';
+  };
 
   const [isMobileNavOpen, setIsMobileNavOpen] = useState(false);
   const [sintetaMessages, setSintetaMessages] = useState([
@@ -170,6 +176,7 @@ export default function PolicareDashboard({ user, onLogout }) {
     studio:       ['Loyalty Program', 'Rancang program loyalitas & kelola 4 jalur pengiriman intervensi pasien'],
     community:    ['Komunitas Pasien', 'Kelola grup komunitas — sumber insight organik dan akuisisi pasien baru'],
     promotion:    ['Promosi & Edukasi', 'Produksi dan distribusikan konten edukasi ke segmen audiens yang tepat'],
+    publicSite:   ['Chatbot Website Eksternal', 'Rancang tampilan, sapaan, dan kode pemasangan chatbot untuk website resmi RS'],
     aiCompanion:  ['Pengaturan AI Companion', 'Kelola persona, basis pengetahuan, dan koneksi saluran Sinteta AI'],
     roles:        ['Manajemen Pengguna & Hak Akses', 'Kelola daftar pengguna, penetapan role, dan izin modul (Admin, Editor, Viewer)'],
     history:      ['Riwayat Aktivitas', 'Log terpusat seluruh tindak lanjut akar masalah, respon pasien, aspirasi nakes & aksi lintas modul']
@@ -385,6 +392,7 @@ export default function PolicareDashboard({ user, onLogout }) {
           {renderNavItem('studio', 'auto_awesome', 'Loyalty Program', { cls: 'nb-loy', text: 'AI' }, true)}
           {renderNavItem('community', 'groups', 'Komunitas Pasien')}
           {renderNavItem('promotion', 'campaign', 'Promosi & Edukasi')}
+          {renderNavItem('publicSite', 'forum', 'Chatbot Website Eksternal')}
 
           {/* ── PENGATURAN ── */}
           <div className="ng">Pengaturan</div>
@@ -586,6 +594,12 @@ export default function PolicareDashboard({ user, onLogout }) {
                 onNavigateModule={setActiveTab}
               />
               <PromotionScreen active={activeTab === 'promotion'} accessLevel={currentTabAccess} />
+              <WebsitePublikScreen
+                active={activeTab === 'publicSite'}
+                accessLevel={currentTabAccess}
+                showToast={showToast}
+                onLogActivity={addActivityLog}
+              />
               <AiCompanionScreen active={activeTab === 'aiCompanion'} accessLevel={currentTabAccess} />
               <RoleManagementScreen
                 active={activeTab === 'roles'}

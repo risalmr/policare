@@ -14,6 +14,16 @@ import AiPatientInfoHub from './AiPatientInfoHub';
  *  6. 📊 Performa & Analisis Percakapan
  * ─────────────────────────────────────────────────────────────────────────────*/
 
+// Contoh isi kartu "Penggunaan AI per Saluran" (asal: versi author di GitHub, commit e8c34fc).
+// Ganti dengan data server saat T15. Pertanyaan pasien wajib disamarkan di server sebelum dicatat.
+const SAMPLE_AI_USAGE = [
+  { id: 'u1', channel: 'Website', prompt: 'Bagaimana alur rujukan BPJS?', reply: 'Diarahkan ke panduan syarat dan alur BPJS.' },
+  { id: 'u2', channel: 'WhatsApp', prompt: 'Jam besuk rawat inap?', reply: 'Diarahkan ke panduan fasilitas dan jam besuk.' },
+  { id: 'u3', channel: 'Website', prompt: 'Jadwal dokter anak hari ini? Nomor saya [HP disamarkan]', reply: 'Diarahkan ke jadwal poli.' },
+  { id: 'u4', channel: 'Copilot Staf', prompt: 'Ringkas keluhan farmasi minggu ini', reply: 'Ringkasan tema keluhan per jam layanan.' },
+];
+const countUsage = (channel) => SAMPLE_AI_USAGE.filter((log) => log.channel === channel).length;
+
 export default function AiCompanionScreen({ active }) {
   const [activeTab, setActiveTab] = useState('patient-info'); // 'patient-info' | 'knowledge' | 'simrs-sync' | 'guardrails' | 'cost-saver' | 'channels' | 'analytics'
   const [selectedSpaceFilter, setSelectedSpaceFilter] = useState('all'); // 'all' | 'public' | 'internal' | 'hybrid'
@@ -935,6 +945,46 @@ export default function AiCompanionScreen({ active }) {
        * ═════════════════════════════════════════════════════════════════════*/}
       {activeTab === 'analytics' && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+          <div className="card" data-testid="ai-usage">
+            <div className="card-hd">
+              <div className="card-hd-l">
+                <div className="card-title">Penggunaan AI per Saluran <span className="bdg a">Contoh</span></div>
+                <div className="card-sub">Rancangan catatan pertanyaan dari Copilot staf, chatbot website, dan WhatsApp. Belum ada pemakaian yang direkam.</div>
+              </div>
+            </div>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: '10px', marginBottom: '12px' }}>
+              {[
+                ['Total Interaksi AI', SAMPLE_AI_USAGE.length, 'var(--blue)'],
+                ['Chatbot Website', countUsage('Website'), 'var(--t1)'],
+                ['Balasan WhatsApp', countUsage('WhatsApp'), 'var(--green)'],
+              ].map(([label, value, color]) => (
+                <div key={label} style={{ padding: '10px 12px', background: 'var(--srf2)', borderRadius: '8px', border: '1px solid var(--line)' }}>
+                  <div style={{ fontSize: '11px', color: 'var(--t3)', fontWeight: 600 }}>{label}</div>
+                  <div style={{ fontSize: '20px', fontWeight: 700, color }}>{value}</div>
+                </div>
+              ))}
+            </div>
+            <div style={{ overflowX: 'auto' }}>
+              <table className="tbl" style={{ fontSize: '12px' }}>
+                <thead>
+                  <tr>
+                    <th>Saluran</th>
+                    <th>Pertanyaan (data pribadi disamarkan)</th>
+                    <th>Ringkasan Jawaban</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {SAMPLE_AI_USAGE.map((log) => (
+                    <tr key={log.id}>
+                      <td><span className="bdg b">{log.channel}</span></td>
+                      <td>{log.prompt}</td>
+                      <td style={{ color: 'var(--t2)' }}>{log.reply}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
           <div className="g21">
             <div className="card">
               <div className="card-hd"><div className="card-hd-l"><div className="card-title">Top 5 Pertanyaan Paling Sering Ditanyakan Pasien RSUD Daya</div></div></div>
