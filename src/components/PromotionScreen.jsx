@@ -116,7 +116,7 @@ export default function PromotionScreen({ active, accessLevel = 'ADMIN' }) {
       reach: '42.8K Pembaca',
       visits: '1.420 Baca SOP',
       conversions: 'Literasi Medis (96% Paham)',
-      doctorValidator: 'dr. Ahmad Asy’ari, Sp.OG (Verified ✓)'
+      doctorValidator: 'dr. Ahmad Asy’ari, Sp.OG (contoh)'
     },
     {
       id: 102,
@@ -131,7 +131,7 @@ export default function PromotionScreen({ active, accessLevel = 'ADMIN' }) {
       reach: 'Est 60K Tayangan',
       visits: '-',
       conversions: 'Edukasi Publik',
-      doctorValidator: 'dr. Ratna Kusuma, Sp.A (Verified ✓)'
+      doctorValidator: 'dr. Ratna Kusuma, Sp.A (contoh)'
     },
     {
       id: 103,
@@ -161,7 +161,7 @@ export default function PromotionScreen({ active, accessLevel = 'ADMIN' }) {
       reach: '38.4K Tayangan',
       visits: '2.100 Klik',
       conversions: '142 Booking Poli',
-      doctorValidator: 'dr. Ratna Kusuma, Sp.A (Verified ✓)'
+      doctorValidator: 'dr. Ratna Kusuma, Sp.A (contoh)'
     },
     {
       id: 105,
@@ -260,16 +260,16 @@ export default function PromotionScreen({ active, accessLevel = 'ADMIN' }) {
       channelIcon: 'send',
       channelColor: generatedDraft.categoryType === 'education' ? '#0284c7' : '#ea580c',
       source: selectedInsightForBrief ? selectedInsightForBrief.source : 'Studio AI Co-Creation',
-      status: 'Live',
-      scheduledDate: 'Hari Ini (Direct Sync)',
-      reach: 'Published',
+      status: 'Scheduled',
+      scheduledDate: 'Belum diterbitkan',
+      reach: '-',
       visits: '0',
-      conversions: generatedDraft.categoryType === 'education' ? 'Tervalidasi Medis' : '0 Booking',
-      doctorValidator: 'dr. Ratna Kusuma, Sp.A (Verified ✓)'
+      conversions: generatedDraft.categoryType === 'education' ? 'Belum divalidasi' : '0 Booking',
+      doctorValidator: 'Belum diverifikasi dokter'
     };
 
     setCampaigns(prev => [newCamp, ...prev]);
-    alert(`🎉 Konten ${generatedDraft.categoryType === 'education' ? 'Informasi & Edukasi Medis' : 'Promosi Layanan'} berhasil divalidasi & dipublikasikan!`);
+    alert('Contoh: konten masuk kalender di layar ini saja. Belum diterbitkan ke kanal mana pun.');
     setActiveTab('calendar');
   };
 
@@ -673,7 +673,7 @@ export default function PromotionScreen({ active, accessLevel = 'ADMIN' }) {
 
                 {!isReadOnly ? (
                   <button className="btn pri" onClick={handlePublishContent} style={{ background: '#10b981', padding: '10px', width: '100%' }}>
-                    <span className="ic s">send</span> Publish Langsung ke Kanal Terhubung
+                    <span className="ic s">send</span> Masukkan ke Kalender (contoh)
                   </button>
                 ) : (
                   <div style={{ textAlign: 'center', padding: '10px', background: 'var(--srf2)', borderRadius: 'var(--r8)', fontSize: '12px', color: 'var(--t3)', fontWeight: 600 }}>

@@ -11,7 +11,7 @@ import { useState, useEffect } from 'react';
  *     (Sesuai Laporan Akhir SKM Tahun 2025 RSUD Daya.pdf)
  * ─────────────────────────────────────────────────────────────────────────────*/
 
-export default function SurveyScreen({ surveys, onOpenSurveyModal, onTriggerCrisis, active, API_URL, accessLevel = 'ADMIN' }) {
+export default function SurveyScreen({ surveys = [], onOpenSurveyModal, onTriggerCrisis, active, API_URL, accessLevel = 'ADMIN' }) {
   const isReadOnly = accessLevel === 'VIEWER';
   const [activeTab, setActiveTab] = useState('custom'); // 'custom' | 'skm' | 'laporan'
   const [segmentPools, setSegmentPools] = useState([]);
@@ -178,7 +178,7 @@ export default function SurveyScreen({ surveys, onOpenSurveyModal, onTriggerCris
   };
 
   const handleSaveSkmQuestions = () => {
-    showQToast('💾 Perubahan kuesioner berhasil disimpan! Kuesioner langsung aktif untuk barcode standee & online.');
+    showQToast('Contoh: perubahan kuesioner hanya berlaku di layar ini, belum tersimpan.');
   };
 
   const toggleUnitSelection = (unitId) => {
@@ -694,13 +694,6 @@ export default function SurveyScreen({ surveys, onOpenSurveyModal, onTriggerCris
                     <span className="ic s">print</span> Cetak Standee Akrilik (A5/PDF)
                   </button>
 
-                  <button
-                    type="button"
-                    className="btn ghost sm"
-                    onClick={() => alert(`📥 Gambar QR Code Standee untuk ${activeStandeeUnit.name} berhasil diunduh (PNG High-Res).`)}
-                    style={{ background: '#fff' }}>
-                    <span className="ic s">download</span> Unduh QR PNG
-                  </button>
 
                   <button
                     type="button"
@@ -734,7 +727,7 @@ export default function SurveyScreen({ surveys, onOpenSurveyModal, onTriggerCris
             <div style={{ flex: 1, minWidth: '180px' }}>
               <label style={{ display: 'block', fontSize: '11px', fontWeight: '600', color: 'var(--t3)', marginBottom: '4px' }}>SUMBER DATA PASIEN</label>
               <select value={poolSource} onChange={(e) => setPoolSource(e.target.value)} style={{ width: '100%', padding: '6px 10px', border: '1px solid var(--line2)', borderRadius: '6px', background: 'var(--srf)', fontSize: '12px' }}>
-                <option value="SIMRS Direct API">SIMRS Direct API (Real-time)</option>
+                <option value="SIMRS Direct API">SIMRS Direct API (belum tersambung)</option>
                 <option value="Excel Upload">Upload Dokumen/Excel External</option>
                 <option value="Bebaik App Segment">Bebaik Apps Connection</option>
               </select>
@@ -1368,11 +1361,8 @@ export default function SurveyScreen({ surveys, onOpenSurveyModal, onTriggerCris
                       </div>
                       <h4 style={{ margin: '0 0 6px 0', fontSize: '17px', fontWeight: 800, color: '#0f172a' }}>Terima Kasih!</h4>
                       <p style={{ fontSize: '12.5px', color: '#64748b', lineHeight: 1.5, margin: '0 0 16px 0' }}>
-                        Penilaian Anda terhadap 9 Unsur Pelayanan Publik RSUD Daya telah berhasil direkam ke sistem SKM.
+                        Penilaian Anda terhadap 9 Unsur Pelayanan Publik RSUD Daya tampil sebagai contoh. Jawaban ini tidak disimpan.
                       </p>
-                      <div style={{ background: '#f0fdf4', padding: '10px 14px', borderRadius: '10px', border: '1px solid #bbf7d0', fontSize: '11.5px', color: '#15803d', fontWeight: 700 }}>
-                        🎁 +20 Poin Loyalitas Pasien Ditambahkan
-                      </div>
                     </div>
                   )}
 
@@ -1645,9 +1635,6 @@ export default function SurveyScreen({ surveys, onOpenSurveyModal, onTriggerCris
             <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
               <button className="btn ghost sm" onClick={() => window.print()} style={{ color: '#38bdf8', borderColor: '#0284c7' }}>
                 <span className="ic s">print</span>Cetak Dokumen PDF
-              </button>
-              <button className="btn pri sm" onClick={() => alert('Mengunduh file PDF Laporan Akhir SKM Tahun 2025 RSUD Daya (21 Halaman)...')}>
-                <span className="ic s">download</span>Unduh PDF (.pdf)
               </button>
               <button onClick={() => setFullReportModalOpen(false)} style={{ background: 'none', border: 'none', color: '#94a3b8', cursor: 'pointer', display: 'flex', padding: '4px' }}>
                 <span className="ic">close</span>

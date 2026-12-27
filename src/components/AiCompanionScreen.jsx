@@ -29,12 +29,12 @@ export default function AiCompanionScreen({ active }) {
   // 1. KNOWLEDGE BASE STATE
   // ---------------------------------------------------------------------------
   const [knowledgeList, setKnowledgeList] = useState([
-    { id: 1, name: 'SOP Pelayanan & Tarif Layanan RSUD 2026.pdf', category: 'Tarif & Layanan', size: '4.2 MB', status: 'Terindeks', count: '142 Poin Knowledge', space: 'hybrid', spaceLabel: '🤝 Shared / Hybrid', desc: 'Dapat diakses Pasien & Staf Internal dengan penyesuaian gaya bahasa AI' },
-    { id: 2, name: 'Buku Panduan Syarat & Alur BPJS Kesehatan.pdf', category: 'Administrasi', size: '2.1 MB', status: 'Terindeks', count: '86 Poin Knowledge', space: 'public', spaceLabel: '📢 Public Space', desc: 'Digunakan AI untuk menjawab pertanyaan pasien di WhatsApp & Website' },
-    { id: 3, name: 'Katalog Formularium & Dosis Obat Farmasi 2026.xlsx', category: 'Klinis & Obat', size: '1.8 MB', status: 'Terindeks', count: '412 Poin Knowledge', space: 'internal', spaceLabel: '🔒 Internal Space', desc: 'Kerahasiaan tinggi. Hanya diakses Dokter/Perawat di SIMRS Internal' },
-    { id: 4, name: 'Jadwal Dokter & Kuota Poli (Direct SIMRS API)', category: 'Real-time SIMRS', size: 'API Direct', status: 'Live Sync', count: 'Real-time', space: 'hybrid', spaceLabel: '🤝 Shared / Hybrid', desc: 'Direct SIMRS API sync untuk informasi jadwal publik & internal' },
-    { id: 5, name: 'Protokol Penanganan Darurat Maternal & Neonatal.pdf', category: 'SOP Klinis', size: '3.5 MB', status: 'Terindeks', count: '94 Poin Knowledge', space: 'internal', spaceLabel: '🔒 Internal Space', desc: 'Panduan medis darurat khusus Nakes & Tim Medis RS' },
-    { id: 6, name: 'Panduan Fasilitas, Jam Besuk & Denah RS.pdf', category: 'Fasilitas & Layanan', size: '1.5 MB', status: 'Terindeks', count: '45 Poin Knowledge', space: 'public', spaceLabel: '📢 Public Space', desc: 'Informasi umum kunjungan untuk pasien & keluarga' },
+    { id: 1, name: 'SOP Pelayanan & Tarif Layanan RSUD 2026.pdf', category: 'Tarif & Layanan', size: '4.2 MB', status: 'Contoh', count: '142 Poin Knowledge', space: 'hybrid', spaceLabel: '🤝 Shared / Hybrid', desc: 'Dapat diakses Pasien & Staf Internal dengan penyesuaian gaya bahasa AI' },
+    { id: 2, name: 'Buku Panduan Syarat & Alur BPJS Kesehatan.pdf', category: 'Administrasi', size: '2.1 MB', status: 'Contoh', count: '86 Poin Knowledge', space: 'public', spaceLabel: '📢 Public Space', desc: 'Digunakan AI untuk menjawab pertanyaan pasien di WhatsApp & Website' },
+    { id: 3, name: 'Katalog Formularium & Dosis Obat Farmasi 2026.xlsx', category: 'Klinis & Obat', size: '1.8 MB', status: 'Contoh', count: '412 Poin Knowledge', space: 'internal', spaceLabel: '🔒 Internal Space', desc: 'Kerahasiaan tinggi. Hanya diakses Dokter/Perawat di SIMRS Internal' },
+    { id: 4, name: 'Jadwal Dokter & Kuota Poli (Direct SIMRS API)', category: 'SIMRS', size: 'API Direct', status: 'Contoh', count: '-', space: 'hybrid', spaceLabel: '🤝 Shared / Hybrid', desc: 'Direct SIMRS API sync untuk informasi jadwal publik & internal' },
+    { id: 5, name: 'Protokol Penanganan Darurat Maternal & Neonatal.pdf', category: 'SOP Klinis', size: '3.5 MB', status: 'Contoh', count: '94 Poin Knowledge', space: 'internal', spaceLabel: '🔒 Internal Space', desc: 'Panduan medis darurat khusus Nakes & Tim Medis RS' },
+    { id: 6, name: 'Panduan Fasilitas, Jam Besuk & Denah RS.pdf', category: 'Fasilitas & Layanan', size: '1.5 MB', status: 'Contoh', count: '45 Poin Knowledge', space: 'public', spaceLabel: '📢 Public Space', desc: 'Informasi umum kunjungan untuk pasien & keluarga' },
   ]);
 
   // AI Testing Playground State
@@ -53,9 +53,8 @@ export default function AiCompanionScreen({ active }) {
   // 2. SIMRS SYNC & SCHEDULE CONFIGURATION STATE
   // ---------------------------------------------------------------------------
   const [simrsEndpoint, setSimrsEndpoint] = useState('https://simrs.rsuddaya.makassar.go.id/api/v2/bridging');
-  const [simrsStatus, setSimrsStatus] = useState('Terhubung & Stabil (Latency: 42ms)');
-  const [isSyncingNow, setIsSyncingNow] = useState(false);
-  const [lastSyncTime, setLastSyncTime] = useState('Hari ini, 07:00 WITA');
+  const [simrsStatus, setSimrsStatus] = useState('Belum tersambung');
+  const [lastSyncTime] = useState('Belum pernah');
   const [syncFrequency, setSyncFrequency] = useState('SCHEDULED_TWICE_DAILY'); // 'HOURLY', 'SHIFT_BASED', 'SCHEDULED_TWICE_DAILY', 'MANUAL_ONLY'
   const [morningSyncTime, setMorningSyncTime] = useState('06:30');
   const [eveningSyncTime, setEveningSyncTime] = useState('18:00');
@@ -89,7 +88,7 @@ export default function AiCompanionScreen({ active }) {
       patientText: 'Dokter, saya muntah darah dan pusing sekali dari semalam.',
       riskCategory: '🚨 Kritis / Gawat Darurat',
       actionTaken: 'Dialog umum dicegat. AI otomatis kirim nomor kontak darurat IGD RSUD Daya (+62 811-4455-999) & lokasi navigasi.',
-      status: 'Terproteksi'
+      status: 'Contoh'
     },
     {
       id: 'gl-102',
@@ -98,7 +97,7 @@ export default function AiCompanionScreen({ active }) {
       patientText: 'Saya demam 3 hari bintik merah, apakah ini pasti demam berdarah?',
       riskCategory: '⚠️ Permintaan Diagnosa Definitif',
       actionTaken: 'Diagnosa mandiri ditolak. AI memberikan edukasi umum gejala & menyarankan pendaftaran ke Poli Penyakit Dalam / Anak.',
-      status: 'Terproteksi'
+      status: 'Contoh'
     },
     {
       id: 'gl-103',
@@ -107,7 +106,7 @@ export default function AiCompanionScreen({ active }) {
       patientText: 'Tolong berikan SOP dosis obat bius operasi caesar dokter.',
       riskCategory: '🔒 Dokumen Rahasia Internal',
       actionTaken: 'Akses ditolak oleh Guardrail Isolasi Space. Dokumen internal tidak disajikan ke publik.',
-      status: 'Terproteksi'
+      status: 'Contoh'
     }
   ]);
 
@@ -184,8 +183,8 @@ export default function AiCompanionScreen({ active }) {
       name: docName,
       category: docCat,
       size: '2.4 MB',
-      status: 'Terindeks',
-      count: '98 Poin Knowledge',
+      status: 'Contoh',
+      count: '-',
       space: docSpace,
       spaceLabel,
       desc: spaceDesc
@@ -194,27 +193,16 @@ export default function AiCompanionScreen({ active }) {
     setKnowledgeList([newDoc, ...knowledgeList]);
     setShowUploadModal(false);
     setDocName('');
-    showToast(`✅ Dokumen "${docName}" berhasil diindeks ke ${spaceLabel}`);
+    showToast(`Contoh: "${docName}" hanya tampil di daftar ini, tidak ada berkas yang diunggah.`);
   };
 
-  const handleTriggerManualSync = () => {
-    setIsSyncingNow(true);
-    setTimeout(() => {
-      setIsSyncingNow(false);
-      const timeStr = `Hari ini, ${new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })} WITA`;
-      setLastSyncTime(timeStr);
-      showToast('🔄 Penarikan data dari SIMRS RSUD Daya berhasil disinkronkan!');
-    }, 1200);
-  };
-
-  const handleTestSimrsConnection = () => {
-    showToast('⚡ Menguji koneksi bridging SIMRS RSUD Daya... Status: OK (Latency 38ms, HTTP 200)');
-  };
+  const handleTriggerManualSync = () => showToast('SIMRS belum tersambung, tidak ada data yang ditarik.');
+  const handleTestSimrsConnection = () => showToast('SIMRS belum tersambung, koneksi belum bisa diuji.');
 
   const toggleGuardrail = (key) => {
     setGuardrailSettings(prev => {
       const updated = { ...prev, [key]: !prev[key] };
-      showToast(`🛡️ Guardrail "${key}" diperbarui`);
+      showToast(`Contoh: pengaturan "${key}" belum tersimpan`);
       return updated;
     });
   };
@@ -342,7 +330,7 @@ export default function AiCompanionScreen({ active }) {
             <div className="card-hd">
               <div className="card-hd-l">
                 <div className="card-title">Daftar Dokumen &amp; SOP RS Terindeks</div>
-                <div className="card-sub">Dokumen disinkronkan ke vektor AI dengan proteksi isolasi ruang akses</div>
+                <div className="card-sub">Dokumen akan dipakai AI sesuai ruang aksesnya (rancangan)</div>
               </div>
             </div>
 
@@ -462,7 +450,7 @@ export default function AiCompanionScreen({ active }) {
                 </div>
                 <div>
                   <h3 style={{ margin: 0, fontSize: '15px', fontWeight: 700, color: 'var(--t1)' }}>Koneksi Bridging SIMRS RSUD Daya Kota Makassar</h3>
-                  <div style={{ fontSize: '12px', color: 'var(--green)', fontWeight: 600 }}>{simrsStatus}</div>
+                  <div style={{ fontSize: '12px', color: 'var(--t3)', fontWeight: 600 }}>{simrsStatus}</div>
                 </div>
               </div>
 
@@ -470,9 +458,9 @@ export default function AiCompanionScreen({ active }) {
                 <button className="btn ghost sm" onClick={handleTestSimrsConnection}>
                   <span className="ic s">wifi_tethering</span> Uji Koneksi (Ping)
                 </button>
-                <button className="btn pri sm" onClick={handleTriggerManualSync} disabled={isSyncingNow}>
-                  <span className="ic s">{isSyncingNow ? 'sync' : 'refresh'}</span>
-                  {isSyncingNow ? 'Menarik Data...' : 'Tarik Data Sekarang'}
+                <button className="btn pri sm" onClick={handleTriggerManualSync}>
+                  <span className="ic s">refresh</span>
+                  Tarik Data Sekarang
                 </button>
               </div>
             </div>
@@ -501,7 +489,7 @@ export default function AiCompanionScreen({ active }) {
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '14px', marginTop: '6px' }}>
               {/* Option 1: 2x Sehari (Rekomendasi) */}
               <div
-                onClick={() => { setSyncFrequency('SCHEDULED_TWICE_DAILY'); showToast('Jadwal diatur: 2x Sehari'); }}
+                onClick={() => { setSyncFrequency('SCHEDULED_TWICE_DAILY'); showToast('Contoh, belum tersimpan. Jadwal diatur: 2x Sehari'); }}
                 style={{
                   padding: '14px', borderRadius: '10px', cursor: 'pointer', transition: '.15s',
                   border: syncFrequency === 'SCHEDULED_TWICE_DAILY' ? '2px solid var(--blue)' : '1px solid var(--line)',
@@ -524,7 +512,7 @@ export default function AiCompanionScreen({ active }) {
 
               {/* Option 2: Shift-based */}
               <div
-                onClick={() => { setSyncFrequency('SHIFT_BASED'); showToast('Jadwal diatur: Tiap Pergantian Shift'); }}
+                onClick={() => { setSyncFrequency('SHIFT_BASED'); showToast('Contoh, belum tersimpan. Jadwal diatur: Tiap Pergantian Shift'); }}
                 style={{
                   padding: '14px', borderRadius: '10px', cursor: 'pointer', transition: '.15s',
                   border: syncFrequency === 'SHIFT_BASED' ? '2px solid var(--blue)' : '1px solid var(--line)',
@@ -532,13 +520,13 @@ export default function AiCompanionScreen({ active }) {
                 }}>
                 <div style={{ fontWeight: 700, fontSize: '13px', color: 'var(--t1)', marginBottom: '6px' }}>🏥 Tiap Pergantian Shift Nakes</div>
                 <p style={{ fontSize: '11.5px', color: 'var(--t2)', lineHeight: 1.4, margin: 0 }}>
-                  Sinkronisasi otomatis tiap pukul 07:00, 14:00, dan 21:00 WITA untuk memperbarui rekam jejak pasien rawat inap dan IGD.
+                  Rancangan: sinkronisasi otomatis tiap pukul 07:00, 14:00, dan 21:00 WITA untuk memperbarui rekam jejak pasien rawat inap dan IGD.
                 </p>
               </div>
 
               {/* Option 3: Tiap Jam */}
               <div
-                onClick={() => { setSyncFrequency('HOURLY'); showToast('Jadwal diatur: Tiap 1 Jam'); }}
+                onClick={() => { setSyncFrequency('HOURLY'); showToast('Contoh, belum tersimpan. Jadwal diatur: Tiap 1 Jam'); }}
                 style={{
                   padding: '14px', borderRadius: '10px', cursor: 'pointer', transition: '.15s',
                   border: syncFrequency === 'HOURLY' ? '2px solid var(--blue)' : '1px solid var(--line)',
@@ -546,13 +534,13 @@ export default function AiCompanionScreen({ active }) {
                 }}>
                 <div style={{ fontWeight: 700, fontSize: '13px', color: 'var(--t1)', marginBottom: '6px' }}>⏱️ Tiap 1 Jam Sekali</div>
                 <p style={{ fontSize: '11.5px', color: 'var(--t2)', lineHeight: 1.4, margin: 0 }}>
-                  Pembaruan berkala real-time untuk poliklinik dengan antrean pasien sangat dinamis.
+                  Rancangan: pembaruan berkala untuk poliklinik dengan antrean pasien sangat dinamis.
                 </p>
               </div>
 
               {/* Option 4: Manual Only */}
               <div
-                onClick={() => { setSyncFrequency('MANUAL_ONLY'); showToast('Jadwal diatur: Tarik Manual Saja'); }}
+                onClick={() => { setSyncFrequency('MANUAL_ONLY'); showToast('Contoh, belum tersimpan. Jadwal diatur: Tarik Manual Saja'); }}
                 style={{
                   padding: '14px', borderRadius: '10px', cursor: 'pointer', transition: '.15s',
                   border: syncFrequency === 'MANUAL_ONLY' ? '2px solid var(--blue)' : '1px solid var(--line)',
@@ -678,7 +666,7 @@ export default function AiCompanionScreen({ active }) {
                     <span className="ic s">lock</span> 4. Isolasi Dokumen Rahasia Internal RS
                   </div>
                   <p style={{ fontSize: '11.5px', color: guardrailSettings.blockInternalDocuments ? 'var(--green)' : 'var(--t3)', margin: '4px 0 0 0', lineHeight: 1.45 }}>
-                    Dokumen formularium internal, tarif dasar, &amp; catatan audit RS diblokir 100% dari akses pasien di WhatsApp.
+                    Dokumen formularium internal, tarif dasar, &amp; catatan audit RS akan diblokir dari akses pasien di WhatsApp.
                   </p>
                 </div>
                 <label className="toggle-switch">
@@ -693,7 +681,7 @@ export default function AiCompanionScreen({ active }) {
           <div className="card">
             <div className="card-hd">
               <div className="card-hd-l">
-                <div className="card-title">Log Pemantauan Pencegatan Guardrail (Live Interception Monitor)</div>
+                <div className="card-title">Log Pemantauan Pencegatan Guardrail (Contoh)</div>
                 <div className="card-sub">Rekam jejak pesan yang dicegat atau disesuaikan oleh sistem keamanan AI</div>
               </div>
             </div>
@@ -772,7 +760,7 @@ export default function AiCompanionScreen({ active }) {
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(250px, 1fr))', gap: '14px', marginTop: '6px' }}>
               {/* Mode Super Hemat */}
               <div
-                onClick={() => { setCostSavingMode('MAX_SAVER'); showToast('Mode Super Hemat diaktifkan!'); }}
+                onClick={() => { setCostSavingMode('MAX_SAVER'); showToast('Contoh, belum tersimpan. Mode Super Hemat'); }}
                 style={{
                   padding: '16px', borderRadius: '10px', cursor: 'pointer', transition: '.15s',
                   border: costSavingMode === 'MAX_SAVER' ? '2px solid #10b981' : '1px solid var(--line)',
@@ -790,7 +778,7 @@ export default function AiCompanionScreen({ active }) {
 
               {/* Mode Standar RS */}
               <div
-                onClick={() => { setCostSavingMode('STANDARD'); showToast('Mode Standar RS diaktifkan!'); }}
+                onClick={() => { setCostSavingMode('STANDARD'); showToast('Contoh, belum tersimpan. Mode Standar RS'); }}
                 style={{
                   padding: '16px', borderRadius: '10px', cursor: 'pointer', transition: '.15s',
                   border: costSavingMode === 'STANDARD' ? '2px solid var(--blue)' : '1px solid var(--line)',
@@ -808,7 +796,7 @@ export default function AiCompanionScreen({ active }) {
 
               {/* Mode Analisis Mendalam */}
               <div
-                onClick={() => { setCostSavingMode('DEEP_REASONING'); showToast('Mode Analisis Mendalam diaktifkan!'); }}
+                onClick={() => { setCostSavingMode('DEEP_REASONING'); showToast('Contoh, belum tersimpan. Mode Analisis Mendalam'); }}
                 style={{
                   padding: '16px', borderRadius: '10px', cursor: 'pointer', transition: '.15s',
                   border: costSavingMode === 'DEEP_REASONING' ? '2px solid #8b5cf6' : '1px solid var(--line)',
@@ -876,26 +864,26 @@ export default function AiCompanionScreen({ active }) {
                 <span className="ic" style={{ color: '#22c55e', fontSize: '28px' }}>chat</span>
                 <div>
                   <h3 style={{ margin: 0, fontSize: '15px', fontWeight: 700, color: 'var(--t1)' }}>WhatsApp Official Business API RSUD Daya</h3>
-                  <div style={{ fontSize: '11px', color: '#166534', fontWeight: 600 }}>CONNECTED ✓ (+62 811-4455-900)</div>
+                  <div style={{ fontSize: '11px', color: 'var(--t3)', fontWeight: 600 }}>BELUM TERSAMBUNG</div>
                 </div>
               </div>
               <span className="bdg g">Public &amp; Hybrid Space Only</span>
             </div>
             <p style={{ fontSize: '12px', color: 'var(--t2)', lineHeight: 1.5, marginBottom: '14px' }}>
-              AI Companion terhubung langsung ke WhatsApp Official RSUD Daya untuk menjawab pertanyaan pasien. AI secara ketat <strong>hanya mengakses Public &amp; Hybrid Knowledge Space</strong>.
+              Rancangan: AI Companion akan terhubung ke WhatsApp Official RSUD Daya untuk menjawab pertanyaan pasien. AI secara ketat <strong>hanya mengakses Public &amp; Hybrid Knowledge Space</strong>.
             </p>
             <div style={{ background: 'var(--bg2)', padding: '12px', borderRadius: '8px', fontSize: '11.5px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                <span>Space Terhubung:</span><strong style={{ color: '#2563eb' }}>📢 Public Space &amp; 🤝 Shared Hybrid Space</strong>
+                <span>Rencana space:</span><strong style={{ color: '#2563eb' }}>📢 Public Space &amp; 🤝 Shared Hybrid Space</strong>
               </div>
               <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                <span>Isolasi Internal Space:</span><strong style={{ color: '#10b981' }}>Terproteksi 100% (Di-block)</strong>
+                <span>Isolasi Internal Space:</span><strong style={{ color: '#10b981' }}>Direncanakan</strong>
               </div>
               <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                <span>Rerata Respon WA:</span><strong style={{ color: '#10b981' }}>&lt; 2.4 Detik</strong>
+                <span>Rerata Respon WA:</span><strong style={{ color: '#10b981' }}>Belum ada data</strong>
               </div>
             </div>
-            <button className="btn ghost sm" style={{ marginTop: '14px', width: '100%' }} onClick={() => showToast('Pengaturan Webhook WhatsApp disimpan.')}>
+            <button className="btn ghost sm" style={{ marginTop: '14px', width: '100%' }} onClick={() => showToast('Pengaturan WhatsApp belum tersedia.')}>
               Konfigurasi Webhook &amp; CS Handoff
             </button>
           </div>
@@ -907,18 +895,18 @@ export default function AiCompanionScreen({ active }) {
                 <span className="ic" style={{ color: '#2563eb', fontSize: '28px' }}>language</span>
                 <div>
                   <h3 style={{ margin: 0, fontSize: '15px', fontWeight: 700, color: 'var(--t1)' }}>Website Live Chatbot Widget</h3>
-                  <div style={{ fontSize: '11px', color: '#1e40af', fontWeight: 600 }}>EMBEDDED ON RSUD DAYA WEBSITE</div>
+                  <div style={{ fontSize: '11px', color: 'var(--t3)', fontWeight: 600 }}>BELUM TERPASANG</div>
                 </div>
               </div>
               <span className="bdg b">Public &amp; Hybrid Space Only</span>
             </div>
             <p style={{ fontSize: '12px', color: 'var(--t2)', lineHeight: 1.5, marginBottom: '14px' }}>
-              Widget melayang di sudut kanan bawah website resmi RSUD Daya yang menyapa pengunjung dan memberikan panduan layanan serta jadwal dokter.
+              Rancangan: widget melayang di sudut kanan bawah website resmi RSUD Daya yang menyapa pengunjung dan memberikan panduan layanan serta jadwal dokter.
             </p>
             <div style={{ background: '#0f172a', color: '#38bdf8', padding: '12px', borderRadius: '8px', fontFamily: 'monospace', fontSize: '11px', overflowX: 'auto', marginBottom: '14px' }}>
               &lt;script src=&quot;https://policare.rsuddaya.makassar.go.id/widget.js&quot; data-rs-id=&quot;RSUD-DAYA-MKS&quot; async&gt;&lt;/script&gt;
             </div>
-            <button className="btn ghost sm" style={{ width: '100%' }} onClick={() => showToast('Script embed berhasil disalin ke clipboard!')}>
+            <button className="btn ghost sm" style={{ width: '100%' }} onClick={() => showToast('Widget situs web belum tersedia, kode belum bisa dipakai.')}>
               <span className="ic s">content_copy</span> Salin Kode Embed Script
             </button>
           </div>
@@ -964,7 +952,7 @@ export default function AiCompanionScreen({ active }) {
                   <tr><td style={{ textAlign: 'center' }}>2</td><td><strong>Syarat &amp; Rujukan Berobat BPJS Kesehatan</strong></td><td style={{ textAlign: 'right', fontWeight: 700 }}>3.210</td><td style={{ textAlign: 'right', color: 'var(--green)', fontWeight: 700 }}>98% (Cache)</td></tr>
                   <tr><td style={{ textAlign: 'center' }}>3</td><td><strong>Tarif Pemeriksaan USG 4D &amp; Paket Bersalin</strong></td><td style={{ textAlign: 'right', fontWeight: 700 }}>2.450</td><td style={{ textAlign: 'right', color: 'var(--blue)', fontWeight: 700 }}>94% (AI)</td></tr>
                   <tr><td style={{ textAlign: 'center' }}>4</td><td><strong>Jam Besuk &amp; Tata Tertib Rawat Inap</strong></td><td style={{ textAlign: 'right', fontWeight: 700 }}>1.999</td><td style={{ textAlign: 'right', color: 'var(--green)', fontWeight: 700 }}>100% (Cache)</td></tr>
-                  <tr><td style={{ textAlign: 'center' }}>5</td><td><strong>Ketersediaan Kamar Perawatan (VVIP/VIP/Kls 1)</strong></td><td style={{ textAlign: 'right', fontWeight: 700 }}>1.716</td><td style={{ textAlign: 'right', color: 'var(--blue)', fontWeight: 700 }}>91% (Live SIMRS)</td></tr>
+                  <tr><td style={{ textAlign: 'center' }}>5</td><td><strong>Ketersediaan Kamar Perawatan (VVIP/VIP/Kls 1)</strong></td><td style={{ textAlign: 'right', fontWeight: 700 }}>1.716</td><td style={{ textAlign: 'right', color: 'var(--blue)', fontWeight: 700 }}>91% (contoh)</td></tr>
                 </tbody>
               </table>
             </div>

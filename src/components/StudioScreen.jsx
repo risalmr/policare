@@ -88,7 +88,7 @@ export default function StudioScreen({
         onTriggerWhatsAppReminder({ id: Date.now() + Math.random(), name: p.name, phone: p.phone, message: p.message });
       }
     });
-    alert(`Otorisasi sukses! ${selected.length} pesan outreach dikirim massal via WhatsApp.`);
+    alert(`Contoh: ${selected.length} pasien ditandai. Tidak ada pesan WhatsApp yang dikirim.`);
     setIsAutopilotModalOpen(false);
     setAuthorized(false);
   };
@@ -115,7 +115,7 @@ export default function StudioScreen({
     };
 
     setCustomPrograms([...customPrograms, newProg]);
-    alert(`Program "${newTitle}" berhasil dibuat dan siap dieksekusi di Studio & Delivery!`);
+    alert(`Contoh: program "${newTitle}" hanya tampil di layar ini dan belum tersimpan.`);
     
     // Reset states
     setNewTitle('');
@@ -375,7 +375,7 @@ export default function StudioScreen({
                   <div className="card-title" style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                     <span className="ic s" style={{ color: 'var(--loy)' }}>auto_awesome</span> Rekomendasi Program &amp; Aturan Poin
                   </div>
-                  <div className="card-sub">Sesuaikan reward poin dan target intervensi pasien secara real-time</div>
+                  <div className="card-sub">Sesuaikan reward poin dan target intervensi pasien</div>
                 </div>
                 <span className="bdg loy">{baseRuleItems.length} Program</span>
               </div>
@@ -416,7 +416,7 @@ export default function StudioScreen({
                         }} style={{ flex: 1, minWidth: '100px', accentColor: 'var(--loy)' }} />
                         <button className="btn loy xs" onClick={() => {
                           if (item.isCustom) {
-                            alert(`Program kustom "${item.title}" dengan reward ${ruleData.points} Poin disimpan!`);
+                            alert(`Contoh: program "${item.title}" belum tersimpan ke server.`);
                           } else {
                             if (onSaveRulePoints) onSaveRulePoints(item.key);
                           }
@@ -538,7 +538,7 @@ export default function StudioScreen({
                         <div className="bar sm" style={{ width: '60px', marginTop: '2px' }}><div className="bf bfr" style={{ width: '89%' }}></div></div>
                       </div>
                       <button className="btn danger sm" onClick={() => handleReminderClick('Fatimah Zahra')}>
-                        {remindedPatients['Fatimah Zahra'] ? 'WA Terkirim ✓' : 'Kirim WA Reminder'}
+                        {remindedPatients['Fatimah Zahra'] ? 'Ditandai ✓' : 'Kirim WA Reminder'}
                       </button>
                     </div>
                   </div>
@@ -557,7 +557,7 @@ export default function StudioScreen({
                         <div className="bar sm" style={{ width: '60px', marginTop: '2px' }}><div className="bf bfr" style={{ width: '82%' }}></div></div>
                       </div>
                       <button className="btn danger sm" onClick={() => handleReminderClick('Nur Aisyah')}>
-                        {remindedPatients['Nur Aisyah'] ? 'WA Terkirim ✓' : 'Kirim WA Reminder'}
+                        {remindedPatients['Nur Aisyah'] ? 'Ditandai ✓' : 'Kirim WA Reminder'}
                       </button>
                     </div>
                   </div>
@@ -582,7 +582,7 @@ export default function StudioScreen({
               <div className="lane-body">
                 <div className="ab b"><div className="ab-hd"><span className="ic s">smart_toy</span>Segmen Aktif: Silver to Gold Upgrade</div><div className="ab-body">23 pasien Silver mendekati threshold Gold. Targetkan dengan broadcast reminder + voucher konsultasi laktasi gratis untuk mendorong kunjungan berikutnya.</div></div>
                 <div style={{ display: 'flex', gap: '10px', marginTop: '12px' }}>
-                  <button className="btn pri sm" onClick={() => alert('Broadcast WhatsApp terkirim ke 23 Pasien Silver!')}><span className="ic s">send</span>Kirim Broadcast ke 23 Pasien</button>
+                  <button className="btn pri sm" onClick={() => alert('Contoh: tidak ada pesan yang dikirim. WhatsApp belum tersambung.')}><span className="ic s">send</span>Kirim Broadcast ke 23 Pasien</button>
                 </div>
               </div>
             )}
@@ -690,7 +690,7 @@ export default function StudioScreen({
                     <span className="bdg g"><span className="pdot"></span>{prog.status}</span>
                   </td>
                   <td>
-                    <button className="btn ghost xs" onClick={() => alert(`Pengaturan program ${prog.title} dibuka.`)}>
+                    <button className="btn ghost xs" onClick={() => alert('Pengaturan program belum tersedia.')}>
                       Kelola
                     </button>
                   </td>
@@ -874,7 +874,7 @@ export default function StudioScreen({
                     <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                       {isPiiMasked && (
                         <span className="bdg g" style={{ fontSize: '9.5px', padding: '1px 6px' }}>
-                          <span className="ic s" style={{ fontSize: '11px' }}>shield</span> UU PDP
+                          <span className="ic s" style={{ fontSize: '11px' }}>shield</span> Disamarkan
                         </span>
                       )}
                       <span className="bdg r" style={{ fontSize: '10.5px' }}>Skor Dropout: {patient.score}</span>
@@ -918,7 +918,7 @@ export default function StudioScreen({
                 className="btn loy"
                 disabled={!authorized || autopilotPatients.filter(p => p.selected).length === 0}
                 onClick={handleBulkOutreachSubmit}>
-                <span className="ic s">send</span> Otorisasi &amp; Kirim Massal ({autopilotPatients.filter(p => p.selected).length} Pasien)
+                <span className="ic s">send</span> Tandai (contoh) ({autopilotPatients.filter(p => p.selected).length} Pasien)
               </button>
             </div>
           </div>

@@ -1,8 +1,8 @@
-import PolicareDashboard from './PolicareDashboard'
+import AuthGate from './AuthGate'
 
 function App() {
   return (
-    <PolicareDashboard />
+    <AuthGate />
   )
 }
 

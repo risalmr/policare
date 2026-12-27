@@ -8,20 +8,88 @@ import CrisisScreen from './components/CrisisScreen';
 import SurveyScreen from './components/SurveyScreen';
 import StudioScreen from './components/StudioScreen';
 import SimrsFollowUpScreen from './components/SimrsFollowUpScreen';
-import {
-  CommunityScreen,
-  MarketScreen,
-} from './components/OtherScreens';
+import { CommunityScreen } from './components/OtherScreens';
+import MarketScreen from './components/MarketScreen';
+import HistoryScreen from './components/HistoryScreen';
 import PromotionScreen from './components/PromotionScreen';
 import AiCompanionScreen from './components/AiCompanionScreen';
 import RoleManagementScreen from './components/RoleManagementScreen';
-import { PolicareApi } from './services/policareApi';
 import { PiiMasker } from './utils/security';
 
-export default function PolicareDashboard() {
+/**
+ * Modul yang belum tersambung ke server. Hapus barisnya setelah modul tersebut selesai dibuat,
+ * lalu spanduk "masih contoh tampilan" hilang dengan sendirinya. (Krisis punya spanduk sendiri.)
+ */
+const PROTOTYPE_TABS = {
+  survey: 'Survei, responden, dan angka di sini belum berasal dari server; cocokkan dengan laporan SKM resmi sebelum dikutip.',
+  market: 'Angka pasar dan pembanding rumah sakit lain di sini bukan data nyata.',
+  simrsFollowUp: 'Pasien dan jadwal di sini bukan data nyata; SIMRS dan WhatsApp belum tersambung.',
+  studio: 'Pasien, poin, dan hasil program di sini bukan data nyata.',
+  community: 'Komunitas dan anggota di sini bukan data nyata.',
+  promotion: 'Konten dan angka kampanye di sini bukan data nyata; belum ada kanal yang tersambung.',
+  aiCompanion: 'AI, SIMRS, dan WhatsApp belum tersambung; dokumen, log, dan jawaban di sini hanya contoh.',
+  history: 'Hanya memuat aksi sejak halaman ini dibuka, ditambah beberapa baris berlabel "Contoh". Log resmi ada di server dan belum bisa dibuka dari sini.',
+};
+
+// Isi awal layar Riwayat Aktivitas: CONTOH dari versi asli di GitHub (berlabel "Contoh" di layar). Hapus saat T19.
+const SAMPLE_ACTIVITIES = [
+  {
+    id: 'hist-seed-1', isSample: true,
+    type: 'crisis',
+    module: 'Crisis Management',
+    sourceTab: 'crisis',
+    title: 'Eskalasi Keluhan Dosis Obat Poli Anak',
+    description: 'Tiket komplain prioritas tinggi diteruskan ke Kepala Instalasi Farmasi untuk verifikasi resep dalam 2 jam.',
+    actor: 'Bpk. Fajar Pratama, S.I.Kom',
+    target: 'Kepala Instalasi Farmasi',
+    channel: 'Sistem Internal Policare',
+    dateGroup: 'Hari Ini',
+    timestamp: '08:40 WITA'
+  },
+  {
+    id: 'hist-seed-2', isSample: true,
+    type: 'outreach',
+    module: 'Patient Relationship',
+    sourceTab: 'simrsFollowUp',
+    title: 'Pengingat Kontrol ANC Trimester 2 Terkirim',
+    description: 'Broadcast pengingat jadwal USG & kontrol lanjutan dikirim ke 12 pasien Poli Obgyn.',
+    actor: 'Policare AI Autopilot',
+    target: '12 Pasien ANC T2',
+    channel: 'WhatsApp Auto-Reminder',
+    dateGroup: 'Hari Ini',
+    timestamp: '08:05 WITA'
+  },
+  {
+    id: 'hist-seed-3', isSample: true,
+    type: 'staff_voice',
+    module: 'Voice & Feedback (Internal Staf & Tim Medis)',
+    sourceTab: 'radar',
+    title: 'Aspirasi Nakes: Buffer Stock Benang Bedah Vicryl 3-0',
+    description: 'dr. Supriyadi, Sp.B melaporkan kebutuhan buffer stock tetap di Depo Kamar Operasi (OK).',
+    actor: 'dr. Supriyadi, Sp.B',
+    target: 'Radar Suara Internal Nakes',
+    channel: 'Form Aspirasi Internal',
+    dateGroup: 'Hari Ini',
+    timestamp: '08:15 WITA'
+  },
+  {
+    id: 'hist-seed-4', isSample: true,
+    type: 'survey',
+    module: 'Studio Riset',
+    sourceTab: 'survey',
+    title: 'Peluncuran Kuesioner SKM Triwulan II 2026',
+    description: 'Survei Kepuasan Masyarakat standar Kemenkes dipublikasikan untuk seluruh unit rawat jalan.',
+    actor: 'Sdri. Amanda Putri, S.KM',
+    target: 'Pasien Rawat Jalan',
+    channel: 'QR Code & WhatsApp Link',
+    dateGroup: 'Kemarin',
+    timestamp: '15:20 WITA'
+  }
+];
+
+export default function PolicareDashboard({ user, onLogout }) {
   const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000';
   const [feedbacks, setFeedbacks] = useState([]);
-  const [selectedFeedId, setSelectedFeedId] = useState(null);
   const [rules, setRules] = useState({
     ancChallenge: { points: 300, status: 'Aktif', target: 67 },
     referralBoost: { points: 200, status: 'Aktif', target: 120 },
@@ -29,12 +97,8 @@ export default function PolicareDashboard() {
   });
   const [activeTab, setActiveTab] = useState('radar');
   const [remindedPatients, setRemindedPatients] = useState({});
-  const [surveys, setSurveys] = useState([]);
   const [isSurveyModalOpen, setIsSurveyModalOpen] = useState(false);
   const [isNotificationOpen, setIsNotificationOpen] = useState(false);
-  const [isExportModalOpen, setIsExportModalOpen] = useState(false);
-  const [exportFormat, setExportFormat] = useState('PDF');
-  const [exportScope, setExportScope] = useState('Semua Modul');
 
   // UU PDP & Security Privacy State
   const [isPiiMasked, setIsPiiMasked] = useState(true);
@@ -63,260 +127,39 @@ export default function PolicareDashboard() {
     setTimeout(() => setToasts(prev => prev.filter(t => t.id !== id)), 280);
   }, []);
 
-  // Master Roles State (RBAC Single Source of Truth)
-  const [roles, setRoles] = useState([
-    {
-      id: 'superadmin',
-      name: 'Super Admin (Instalasi IT & SIMRS)',
-      badgeColor: '#4f30db',
-      userCount: 2,
-      description: 'Akses teknis dan konfigurasi penuh terhadap seluruh modul, audit sistem, dan pengaturan hak akses RBAC.',
-      permissions: {
-        radar: 'ADMIN',
-        crisis: 'ADMIN',
-        survey: 'ADMIN',
-        market: 'ADMIN',
-        simrsFollowUp: 'ADMIN',
-        studio: 'ADMIN',
-        community: 'ADMIN',
-        promotion: 'ADMIN',
-        aiCompanion: 'ADMIN',
-        roles: 'ADMIN'
-      }
-    },
-    {
-      id: 'direktur',
-      name: 'Direktur Utama (Pimpinan RS)',
-      badgeColor: '#7c3aed',
-      userCount: 2,
-      description: 'Penerima dan pemonitor laporan akhir. Memiliki akses pantau (View) ke seluruh modul tanpa aksi eksekusi teknis operasional.',
-      permissions: {
-        radar: 'VIEWER',
-        crisis: 'VIEWER',
-        survey: 'VIEWER',
-        market: 'VIEWER',
-        simrsFollowUp: 'VIEWER',
-        studio: 'VIEWER',
-        community: 'VIEWER',
-        promotion: 'VIEWER',
-        aiCompanion: 'VIEWER',
-        roles: 'VIEWER'
-      }
-    },
-    {
-      id: 'humas',
-      name: 'Yanmas / Humas & Pengaduan',
-      badgeColor: '#0284c7',
-      userCount: 4,
-      description: 'Eksekutor utama penanganan suara pasien, tindak lanjut komplain, resolusi krisis, riset SKM, dan follow-up WhatsApp.',
-      permissions: {
-        radar: 'ADMIN',
-        crisis: 'ADMIN',
-        survey: 'ADMIN',
-        market: 'VIEWER',
-        simrsFollowUp: 'ADMIN',
-        studio: 'VIEWER',
-        community: 'ADMIN',
-        promotion: 'VIEWER',
-        aiCompanion: 'ADMIN',
-        roles: 'VIEWER'
-      }
-    },
-    {
-      id: 'promkes',
-      name: 'Bagian Promkes & Pemasaran',
-      badgeColor: '#ea580c',
-      userCount: 3,
-      description: 'Eksekutor produksi konten edukasi kesehatan, kampanye promosi layanan, riset pasar, dan komunitas pasien.',
-      permissions: {
-        radar: 'VIEWER',
-        crisis: 'NO_ACCESS',
-        survey: 'VIEWER',
-        market: 'ADMIN',
-        simrsFollowUp: 'VIEWER',
-        studio: 'ADMIN',
-        community: 'ADMIN',
-        promotion: 'ADMIN',
-        aiCompanion: 'EDITOR',
-        roles: 'NO_ACCESS'
-      }
-    },
-    {
-      id: 'mutu',
-      name: 'Komite Mutu & Keselamatan (KMKP)',
-      badgeColor: '#059669',
-      userCount: 3,
-      description: 'Penerima laporan mutu dan audit indikator. Memantau keluhan mutu dan capaian SKM tanpa eksekusi langsung ke publik.',
-      permissions: {
-        radar: 'VIEWER',
-        crisis: 'VIEWER',
-        survey: 'VIEWER',
-        market: 'NO_ACCESS',
-        simrsFollowUp: 'VIEWER',
-        studio: 'NO_ACCESS',
-        community: 'NO_ACCESS',
-        promotion: 'VIEWER',
-        aiCompanion: 'VIEWER',
-        roles: 'NO_ACCESS'
-      }
-    }
-  ]);
-
-  // Master Users State
-  const [users, setUsers] = useState([
-    {
-      id: 'u-0',
-      name: 'Bpk. Ilham Hidayat, S.Kom',
-      nip: '19850614 201001 1 008',
-      email: 'ilham.it@rsuddaya.makassar.go.id',
-      phone: '0813-5566-7788',
-      unit: 'Instalasi Sistem Informasi & TI (SIMRS)',
-      roleId: 'superadmin',
-      roleName: 'Super Admin (Instalasi IT & SIMRS)',
-      status: 'Aktif',
-      avatar: 'IH',
-      avatarColor: '#4f30db',
-      lastActive: 'Online sekarang'
-    },
-    {
-      id: 'u-1',
-      name: 'Bpk. Fajar Pratama, S.I.Kom',
-      nip: '19880412 201201 1 004',
-      email: 'fajar.humas@rsuddaya.makassar.go.id',
-      phone: '0812-4455-6677',
-      unit: 'Sub Bagian Humas & Pengaduan Masyarakat',
-      roleId: 'humas',
-      roleName: 'Yanmas / Humas & Pengaduan',
-      status: 'Aktif',
-      avatar: 'FP',
-      avatarColor: '#0284c7',
-      lastActive: 'Hari ini, 09:12 WITA'
-    },
-    {
-      id: 'u-2',
-      name: 'dr. Hj. Ratna Kusuma, Sp.A, M.Kes',
-      nip: '19750915 200312 2 001',
-      email: 'ratna.kusuma@rsuddaya.makassar.go.id',
-      phone: '0811-9876-5432',
-      unit: 'Direksi / Pimpinan Utama RSUD Daya',
-      roleId: 'direktur',
-      roleName: 'Direktur Utama (Pimpinan RS)',
-      status: 'Aktif',
-      avatar: 'DR',
-      avatarColor: '#7c3aed',
-      lastActive: 'Hari ini, 08:30 WITA'
-    },
-    {
-      id: 'u-3',
-      name: 'Sdri. Amanda Putri, S.KM',
-      nip: '19920318 201502 2 003',
-      email: 'amanda.promkes@rsuddaya.makassar.go.id',
-      phone: '0852-3344-5566',
-      unit: 'Instalasi Promosi Kesehatan RS (PKRS)',
-      roleId: 'promkes',
-      roleName: 'Bagian Promkes & Pemasaran',
-      status: 'Aktif',
-      avatar: 'AP',
-      avatarColor: '#ea580c',
-      lastActive: 'Kemarin, 16:45 WITA'
-    },
-    {
-      id: 'u-4',
-      name: 'dr. Ahmad Asy’ari, Sp.OG',
-      nip: '19810620 200801 1 007',
-      email: 'ahmad.asyari@rsuddaya.makassar.go.id',
-      phone: '0813-2211-9988',
-      unit: 'Komite Medik & Validator Konten',
-      roleId: 'promkes',
-      roleName: 'Bagian Promkes & Pemasaran',
-      status: 'Aktif',
-      avatar: 'AA',
-      avatarColor: '#10b981',
-      lastActive: '2 hari lalu'
-    },
-    {
-      id: 'u-5',
-      name: 'dr. H. Supriyadi, Sp.B (Ketua KMKP)',
-      nip: '19781105 200604 1 002',
-      email: 'supriyadi.mutu@rsuddaya.makassar.go.id',
-      phone: '0812-9900-1122',
-      unit: 'Komite Mutu & Keselamatan Pasien',
-      roleId: 'mutu',
-      roleName: 'Komite Mutu (KMKP)',
-      status: 'Aktif',
-      avatar: 'HS',
-      avatarColor: '#059669',
-      lastActive: 'Hari ini, 07:50 WITA'
-    }
-  ]);
-
-  // Identified User Roles Switcher
-  const USER_ROLES = [
-    {
-      id: 'superadmin',
-      name: 'Bpk. Ilham Hidayat, S.Kom',
-      role: 'Super Admin (Instalasi IT & SIMRS)',
-      avatar: 'IT',
-      badge: 'Super Admin (IT)',
-      color: '#4f30db',
-      focus: 'Universal Admin, Manajemen RBAC & Konfigurasi Sistem'
-    },
-    {
-      id: 'direktur',
-      name: 'dr. Hj. Ratna Kusuma, Sp.A, M.Kes',
-      role: 'Direktur Utama (Pimpinan RS)',
-      avatar: 'DR',
-      badge: 'Direktur RS (Pemonitor Eksekutif)',
-      color: '#7c3aed',
-      focus: 'Executive Oversight, Matriks 360° & Monitoring Seluruh Modul'
-    },
-    {
-      id: 'humas',
-      name: 'Bpk. Fajar Pratama, S.I.Kom',
-      role: 'Yanmas · Humas & Pengaduan',
-      avatar: 'FP',
-      badge: 'Yanmas / Humas (Eksekutor)',
-      color: '#0284c7',
-      focus: 'Radar Layanan, Penanganan Komplain & Krisis'
-    },
-    {
-      id: 'promkes',
-      name: 'Sdri. Amanda Putri, S.KM',
-      role: 'Bagian Promkes & Pemasaran',
-      avatar: 'AP',
-      badge: 'Promkes / Marketing (Eksekutor)',
-      color: '#ea580c',
-      focus: 'Studio Edukasi Medis, Promosi Layanan & Program Relasi'
-    },
-    {
-      id: 'mutu',
-      name: 'dr. H. Supriyadi, Sp.B',
-      role: 'Ketua Komite Mutu (KMKP)',
-      avatar: 'HS',
-      badge: 'Komite Mutu (Penerima Laporan)',
-      color: '#059669',
-      focus: 'Penerima Laporan Mutu & Audit SKM'
-    }
-  ];
-  const [activeUserRoleId, setActiveUserRoleId] = useState('humas');
-  const activeUser = USER_ROLES.find(r => r.id === activeUserRoleId) || USER_ROLES[0];
-
-  // RBAC Permission Resolver
-  // Super Admin (IT RS) gets universal ADMIN access to all modules
-  const getModuleAccessLevel = (moduleId) => {
-    if (activeUserRoleId === 'superadmin') return 'ADMIN';
-    const currentRole = roles.find(r => r.id === activeUserRoleId);
-    return currentRole?.permissions?.[moduleId] || 'NO_ACCESS';
+  // ── Pengguna yang sedang login (dari server) ────────────────────────────────
+  // Hak akses per modul diambil dari role pengguna di database (user.modules). Server tetap memeriksa ulang
+  // setiap permintaan, jadi menyembunyikan menu di sini hanya soal tampilan, bukan pengamanan.
+  const activeUser = {
+    id: user.id,
+    name: user.name,
+    badge: user.roleName,
+    color: user.badgeColor || '#4f30db',
+    avatar: user.avatar,
   };
+
+  // Riwayat belum menjadi modul di server (T19), isinya hanya aksi di browser ini: semua role boleh melihat.
+  const getModuleAccessLevel = (moduleId) => moduleId === 'history' ? 'VIEWER' : user.modules?.[moduleId] || 'NO_ACCESS';
 
   const [isMobileNavOpen, setIsMobileNavOpen] = useState(false);
   const [sintetaMessages, setSintetaMessages] = useState([
     {
       sender: 'sinteta',
-      text: 'Halo dr. Ratna! Saya sudah analisis data 30 hari terakhir. Adherence ANC T2 turun 8% — ada 67 pasien yang berisiko tidak melanjutkan ke trimester 3. Saya punya 3 rekomendasi program. Mau mulai dari mana?'
+      text: '[Contoh percakapan] Dari data 30 hari terakhir: Adherence ANC T2 turun 8% — ada 67 pasien yang berisiko tidak melanjutkan ke trimester 3. Saya punya 3 rekomendasi program. Mau mulai dari mana?'
     }
   ]);
   const [outreachLogs, setOutreachLogs] = useState([]);
+
+  // ── Riwayat Aktivitas (di memori browser; catatan resmi tetap di log server) ──
+  const [historyFilter, setHistoryFilter] = useState('Semua');
+  const [activityHistory, setActivityHistory] = useState(SAMPLE_ACTIVITIES);
+  const activitySeq = useRef(0);
+  const addActivityLog = (entry) => {
+    const timestamp = `${new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Makassar' })} WITA`;
+    const id = `hist-${++activitySeq.current}`;
+    setActivityHistory((prev) => [{ actor: activeUser.name, ...entry, id, dateGroup: 'Hari Ini', timestamp }, ...prev]);
+  };
+  const openHistory = (filter = 'Semua') => { setHistoryFilter(filter); setActiveTab('history'); };
 
   const META = {
     radar:        ['Voice & Feedback', 'Pantau suara pasien & masukan tim medis dari semua saluran secara langsung'],
@@ -328,46 +171,8 @@ export default function PolicareDashboard() {
     community:    ['Komunitas Pasien', 'Kelola grup komunitas — sumber insight organik dan akuisisi pasien baru'],
     promotion:    ['Promosi & Edukasi', 'Produksi dan distribusikan konten edukasi ke segmen audiens yang tepat'],
     aiCompanion:  ['Pengaturan AI Companion', 'Kelola persona, basis pengetahuan, dan koneksi saluran Sinteta AI'],
-    roles:        ['Manajemen Pengguna & Hak Akses', 'Kelola daftar pengguna, penetapan role, dan izin modul (Admin, Editor, Viewer)']
-  };
-
-  const fetchFeedbacks = async () => {
-    try {
-      const res = await fetch(`${API_URL}/api/feedback`);
-      if (res.ok) {
-        const data = await res.json();
-        setFeedbacks(data);
-        if (selectedFeedId === null && data.length > 0) {
-          setSelectedFeedId(data[0].id);
-        }
-      }
-    } catch (err) {
-      console.warn('Sync server offline, using local state');
-    }
-  };
-
-  const fetchRules = async () => {
-    try {
-      const res = await fetch(`${API_URL}/api/rules`);
-      if (res.ok) {
-        const data = await res.json();
-        setRules(data);
-      }
-    } catch (err) {
-      console.warn('Sync server offline, using local rules');
-    }
-  };
-
-  const fetchSurveys = async () => {
-    try {
-      const res = await fetch(`${API_URL}/api/surveys`);
-      if (res.ok) {
-        const data = await res.json();
-        setSurveys(data);
-      }
-    } catch (err) {
-      console.warn('Gagal mengambil survey dari server');
-    }
+    roles:        ['Manajemen Pengguna & Hak Akses', 'Kelola daftar pengguna, penetapan role, dan izin modul (Admin, Editor, Viewer)'],
+    history:      ['Riwayat Aktivitas', 'Log terpusat seluruh tindak lanjut akar masalah, respon pasien, aspirasi nakes & aksi lintas modul']
   };
 
   // Live clock updater
@@ -395,56 +200,7 @@ export default function PolicareDashboard() {
     return () => document.removeEventListener('mousedown', handler);
   }, [isNotificationOpen]);
 
-  // Connect to sync server via WebSocket for real-time updates
-  useEffect(() => {
-    fetchFeedbacks();
-    fetchRules();
-    fetchSurveys();
-
-    const wsURL = API_URL.replace(/^http/, 'ws');
-    let socket;
-
-    function connectWS() {
-      socket = new WebSocket(wsURL);
-
-      socket.onopen = () => {
-        console.log('[WebSocket] Connected to sync server');
-      };
-
-      socket.onmessage = (event) => {
-        try {
-          const data = JSON.parse(event.data);
-          if (data.type === 'FEEDBACK_ADDED' || data.type === 'FEEDBACK_UPDATED') {
-            setFeedbacks(data.feedbacks);
-            if (data.feedbacks && data.feedbacks.length > 0) {
-              setFeedbacks(prev => {
-                if (selectedFeedId === null) {
-                  setSelectedFeedId(data.feedbacks[0].id);
-                }
-                return data.feedbacks;
-              });
-            }
-          } else if (data.type === 'RULES_UPDATED') {
-            setRules(data.rules);
-          } else if (data.type === 'SURVEY_CREATED') {
-            setSurveys(data.surveys);
-          }
-        } catch (e) {
-          console.error('[WebSocket] Parsing error', e);
-        }
-      };
-
-      socket.onclose = () => {
-        setTimeout(connectWS, 3000);
-      };
-    }
-
-    connectWS();
-    return () => {
-      if (socket) socket.close();
-    };
-  }, []);
-
+  // Hanya menandai di layar (modul contoh). Belum ada layanan WhatsApp yang mengirimnya.
   const triggerWhatsAppReminder = (patientOrName, phone, message) => {
     let patientName = typeof patientOrName === 'string' ? patientOrName : patientOrName?.name || 'Pasien';
     let patientId = typeof patientOrName === 'object' ? (patientOrName.id || patientOrName.name) : patientOrName;
@@ -455,11 +211,11 @@ export default function PolicareDashboard() {
       ...prev,
       [patientName]: {
         time: new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }),
-        status: 'Terkirim'
+        status: 'Ditandai'
       },
       [patientId]: {
         time: new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }),
-        status: 'Terkirim'
+        status: 'Ditandai'
       }
     }));
 
@@ -472,7 +228,7 @@ export default function PolicareDashboard() {
       channel: 'WhatsApp Auto-Reminder',
       program: 'ANC & Loyalty Outreach',
       timestamp: new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }),
-      status: 'Sukses (AI Direct)'
+      status: 'Contoh, tidak terkirim'
     };
     setOutreachLogs(prev => [newLog, ...prev]);
   };
@@ -492,17 +248,12 @@ export default function PolicareDashboard() {
     }));
   };
 
-  const saveRulePoints = async (ruleKey) => {
-    try {
-      await PolicareApi.updateLoyaltyRule(ruleKey, rules);
-      showToast('Aturan Diperbarui', `Rule ${ruleKey} berhasil disimpan ke server.`, 'success');
-    } catch (err) {
-      showToast('Tersimpan Lokal', 'Perubahan aturan disimpan secara lokal.', 'info');
-    }
+  const saveRulePoints = () => {
+    showToast('Belum tersimpan', 'Perubahan poin hanya berlaku di layar ini.', 'info');
   };
 
   const runLoyaltySimulation = () => {
-    showToast('Simulasi Selesai', 'Proyeksi: +18.4% retensi · 24.500 Poin · 91.2% Q2', 'loy', 5000);
+    showToast('Simulasi belum tersedia', 'Perhitungan proyeksi belum dibuat.', 'info');
   };
 
   const sendSintetaMessage = (text) => {
@@ -525,42 +276,7 @@ export default function PolicareDashboard() {
   };
 
   const applyAICampaign = (campaignTitle) => {
-    alert(`Program "${campaignTitle}" berhasil diaktifkan ke Program Delivery!`);
-  };
-
-  const submitQuickReply = async (id, draftText) => {
-    try {
-      const res = await PolicareApi.quickReplyFeedback(id, draftText);
-      if (res.success) {
-        setFeedbacks(prev => prev.map(f => f.id === id ? { ...f, status: 'Selesai', replies: [draftText] } : f));
-        showToast('Tanggapan Terkirim', 'Berhasil dikirim via WhatsApp & Aplikasi.', 'success');
-      }
-    } catch (err) {
-      setFeedbacks(prev => prev.map(f => f.id === id ? { ...f, status: 'Selesai', replies: [draftText] } : f));
-      showToast('Tanggapan Terkirim', 'Tersimpan dan dikirim secara lokal.', 'success');
-    }
-  };
-
-  const submitEscalation = async (id, dept) => {
-    try {
-      const res = await PolicareApi.escalateFeedback(id, dept);
-      if (res.success) {
-        setFeedbacks(prev => prev.map(f => f.id === id ? { ...f, status: 'Eskalasi', department: dept } : f));
-        showToast('Eskalasi Berhasil', `Keluhan dieskalasikan ke bagian ${dept}.`, 'warn');
-      }
-    } catch (err) {
-      setFeedbacks(prev => prev.map(f => f.id === id ? { ...f, status: 'Eskalasi', department: dept } : f));
-      showToast('Eskalasi Berhasil', `Eskalasi ke ${dept} dicatat secara lokal.`, 'warn');
-    }
-  };
-
-  const submitProcess = async (id) => {
-    try {
-      setFeedbacks(prev => prev.map(f => f.id === id ? { ...f, status: 'Dalam Proses' } : f));
-      showToast('Status Diperbarui', 'Keluhan sedang diproses oleh tim terkait.', 'info');
-    } catch (err) {
-      setFeedbacks(prev => prev.map(f => f.id === id ? { ...f, status: 'Dalam Proses' } : f));
-    }
+    alert(`Contoh: program "${campaignTitle}" belum diaktifkan karena modul ini belum tersambung.`);
   };
 
   // Helper for rendering navigation item with seamless & elegant permission indicator
@@ -652,14 +368,14 @@ export default function PolicareDashboard() {
         <div className="sb-rs">
           <div className="rs-name">RSUD Daya Kota Makassar</div>
           <div className="rs-meta">Makassar · Sejak Jan 2026</div>
-          <div className="rs-pill"><span className="rs-pill-dot"></span>Terhubung ke SIMRS</div>
+          <div className="rs-pill" style={{ background: 'var(--srf2)', borderColor: 'var(--line)', color: 'var(--t3)' }}>SIMRS belum tersambung</div>
         </div>
 
         <nav>
           {/* ── PILAR 1: Radar Layanan ── */}
           <div className="ng">Radar Layanan</div>
-          {renderNavItem('radar', 'record_voice_over', 'Voice & Feedback', { cls: 'nb-r', text: '3' })}
-          {renderNavItem('crisis', 'emergency', 'Crisis Management', { cls: 'nb-r', text: '1' })}
+          {renderNavItem('radar', 'record_voice_over', 'Voice & Feedback')}
+          {renderNavItem('crisis', 'emergency', 'Crisis Management')}
           {renderNavItem('survey', 'biotech', 'Studio Riset (SKM)')}
           {renderNavItem('market', 'insights', 'Intelijen Pasar')}
 
@@ -672,6 +388,7 @@ export default function PolicareDashboard() {
 
           {/* ── PENGATURAN ── */}
           <div className="ng">Pengaturan</div>
+          {renderNavItem('history', 'history', 'Riwayat Aktivitas', { cls: 'nb-b', text: String(activityHistory.length) })}
           {renderNavItem('aiCompanion', 'psychology', 'AI Companion', { cls: 'nb-loy', text: 'AI' }, true)}
           {renderNavItem('roles', 'admin_panel_settings', 'Hak Akses & Pengguna')}
         </nav>
@@ -685,23 +402,16 @@ export default function PolicareDashboard() {
               <div className="user-name">{activeUser.name}</div>
               <div className="user-role" style={{ color: activeUser.color, fontWeight: 700 }}>{activeUser.badge}</div>
             </div>
+            <button
+              className="btn ghost xs ico"
+              onClick={onLogout}
+              title="Keluar dari akun ini"
+              aria-label="Keluar"
+              style={{ flexShrink: 0, display: 'inline-flex', alignItems: 'center', gap: '4px', fontWeight: 700 }}>
+              <span className="ic s">logout</span> Keluar
+            </button>
           </div>
 
-          <div style={{ borderTop: '1px solid var(--line)', paddingTop: '6px' }}>
-            <label style={{ display: 'block', fontSize: '10px', color: 'var(--t3)', marginBottom: '4px', fontWeight: 700, letterSpacing: '.06em', textTransform: 'uppercase' }}>
-              Simulasi Persona
-            </label>
-            <select
-              className="persona-select"
-              value={activeUserRoleId}
-              onChange={(e) => setActiveUserRoleId(e.target.value)}>
-              <option value="superadmin">⚡ Super Admin (Instalasi IT &amp; SIMRS)</option>
-              <option value="direktur">👁️ Direktur Utama (Pemonitor Eksekutif)</option>
-              <option value="humas">🏥 Yanmas / Humas (Eksekutor Utama)</option>
-              <option value="promkes">📢 Promkes &amp; Pemasaran (Eksekutor)</option>
-              <option value="mutu">🔬 Komite Mutu / KMKP (Penerima Laporan)</option>
-            </select>
-          </div>
         </div>
       </aside>
 
@@ -717,7 +427,7 @@ export default function PolicareDashboard() {
             <div style={{ minWidth: 0 }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
                 <h1 style={{ margin: 0, fontSize: '16px' }}>{META[activeTab]?.[0]}</h1>
-                {currentTabAccess === 'VIEWER' && (
+                {currentTabAccess === 'VIEWER' && activeTab !== 'history' && (
                   <span style={{
                     display: 'inline-flex', alignItems: 'center', gap: '4px',
                     background: 'rgba(5,150,105,0.08)', color: '#059669',
@@ -747,10 +457,10 @@ export default function PolicareDashboard() {
                   padding: '4px 10px',
                   borderRadius: 'var(--rf)'
                 }}
-                title="Status Keamanan Data Pasien & Kepatuhan UU PDP (No. 27/2022)"
+                title="Pelindungan data pasien"
               >
                 <span className="ic s" style={{ fontSize: '13px' }}>{isPiiMasked ? 'verified_user' : 'lock_open'}</span>
-                <span className="tb-btn-txt">{isPiiMasked ? 'UU PDP: PII Aktif' : 'Audit: PII Terbuka'}</span>
+                <span className="tb-btn-txt">{isPiiMasked ? 'Data pasien disamarkan' : 'Data pasien terbuka'}</span>
               </button>
 
               {getModuleAccessLevel('crisis') !== 'NO_ACCESS' && (
@@ -758,15 +468,18 @@ export default function PolicareDashboard() {
                   <span className="ic s">add_alert</span><span className="tb-btn-txt">Tangani Krisis</span>
                 </button>
               )}
-              <button className="btn ghost sm tb-action-btn" onClick={() => setIsExportModalOpen(true)}>
-                <span className="ic s">file_download</span><span className="tb-btn-txt">Unduh Laporan</span>
+              <button
+                type="button"
+                className={`btn sm tb-action-btn ${activeTab === 'history' ? 'pri' : 'ghost'}`}
+                onClick={() => openHistory()}
+                title="Buka Riwayat Aktivitas Lintas Modul">
+                <span className="ic s">history</span><span className="tb-btn-txt">Riwayat ({activityHistory.length})</span>
               </button>
               <div
                 className="notif"
                 onClick={() => setIsNotificationOpen(!isNotificationOpen)}
-                title="Notifikasi & Peringatan Sistem">
+                title="Pemberitahuan">
                 <span className="ic">notifications</span>
-                <span className="notif-dot"></span>
               </div>
               <span className="tb-date" style={{ fontSize: '11px', color: 'var(--t3)', padding: '0 4px', whiteSpace: 'nowrap' }}>{currentTime}</span>
 
@@ -774,25 +487,9 @@ export default function PolicareDashboard() {
                 <div className="notif-dropdown">
                   <div className="notif-hd">
                     <strong style={{ fontSize: '13px', color: 'var(--t1)' }}>Pemberitahuan</strong>
-                    <span className="bdg r" style={{ fontSize: '10px' }}>3 Baru</span>
                   </div>
-                  <div className="notif-item urgent" onClick={() => { setActiveTab('crisis'); setIsNotificationOpen(false); }}>
-                    <div className="notif-item-title" style={{ color: 'var(--red)' }}>
-                      <span className="ic s">emergency</span> Keluhan Dosis Obat — Poli Anak
-                    </div>
-                    <div className="notif-item-desc">Perlu respon cepat dalam 2 jam · Tingkat kritis tinggi</div>
-                  </div>
-                  <div className="notif-item" onClick={() => { setActiveTab('radar'); setIsNotificationOpen(false); }}>
-                    <div className="notif-item-title" style={{ color: 'var(--blue)' }}>
-                      <span className="ic s">call</span> Panggilan CS Baru
-                    </div>
-                    <div className="notif-item-desc">Ny. Ratna Safitri — Rujukan USG Poli Kandungan</div>
-                  </div>
-                  <div className="notif-item" onClick={() => { setActiveTab('studio'); setIsNotificationOpen(false); }}>
-                    <div className="notif-item-title" style={{ color: 'var(--loy)' }}>
-                      <span className="ic s">bolt</span> Autopilot Siap Kirim
-                    </div>
-                    <div className="notif-item-desc">3 pengingat WhatsApp siap dikirim ke pasien berisiko</div>
+                  <div className="notif-item" style={{ cursor: 'default' }}>
+                    <div className="notif-item-desc">Pemberitahuan otomatis belum tersedia. Keluhan kritis dan tugas terlambat dapat dilihat di Voice &amp; Feedback.</div>
                   </div>
                 </div>
               )}
@@ -811,9 +508,6 @@ export default function PolicareDashboard() {
                 Berdasarkan kebijakan RBAC RSUD Daya, role ini tidak memiliki izin untuk membuka modul ini.
               </p>
               <div style={{ display: 'inline-flex', gap: '10px', flexWrap: 'wrap', justifyContent: 'center' }}>
-                <button className="btn pri" onClick={() => setActiveUserRoleId('superadmin')} style={{ background: '#4f30db', borderColor: '#4f30db' }}>
-                  <span className="ic s">admin_panel_settings</span> Beralih ke Super Admin (IT)
-                </button>
                 <button className="btn ghost" onClick={() => setActiveTab('radar')} style={{ borderColor: 'rgba(185,28,28,0.3)', color: '#991b1b' }}>
                   Kembali ke Radar Layanan
                 </button>
@@ -821,19 +515,25 @@ export default function PolicareDashboard() {
             </div>
           ) : (
             <>
+              {PROTOTYPE_TABS[activeTab] && (
+                <div role="note" data-testid="prototype-note" style={{ background: 'var(--amber-s)', border: '1.5px solid var(--amber-m)', color: 'var(--t1)', padding: '10px 16px', borderRadius: 'var(--r12)', fontSize: '12.5px', marginBottom: '14px', flexShrink: 0 }}>
+                  <strong>Modul ini masih contoh tampilan.</strong> {PROTOTYPE_TABS[activeTab]} Tidak ada pesan yang terkirim, dan perubahan hilang saat halaman dimuat ulang.
+                </div>
+              )}
               <RadarScreen
-                feedbacks={feedbacks}
-                selectedFeedId={selectedFeedId}
-                onSelectFeedback={setSelectedFeedId}
-                onSubmitQuickReply={submitQuickReply}
-                onSubmitEscalation={submitEscalation}
+                userName={activeUser.name}
                 onTriggerCrisis={handleTriggerCrisis}
                 active={activeTab === 'radar'}
+                onLogActivity={addActivityLog}
+                onOpenHistory={openHistory}
                 accessLevel={currentTabAccess}
                 isPiiMasked={isPiiMasked}
               />
               <SimrsFollowUpScreen
+                userName={activeUser.name}
                 active={activeTab === 'simrsFollowUp'}
+                onLogActivity={addActivityLog}
+                onOpenHistory={openHistory}
                 onTriggerCrisis={handleTriggerCrisis}
                 outreachLogs={outreachLogs}
                 onTriggerWhatsAppReminder={triggerWhatsAppReminder}
@@ -843,14 +543,11 @@ export default function PolicareDashboard() {
               />
               <CrisisScreen
                 feedbacks={feedbacks}
-                onSubmitEscalation={submitEscalation}
-                onSubmitProcess={submitProcess}
-                onSubmitQuickReply={submitQuickReply}
+                userName={activeUser.name}
                 active={activeTab === 'crisis'}
                 accessLevel={currentTabAccess}
               />
               <SurveyScreen
-                surveys={surveys}
                 onOpenSurveyModal={() => setIsSurveyModalOpen(true)}
                 onTriggerCrisis={handleTriggerCrisis}
                 active={activeTab === 'survey'}
@@ -874,17 +571,25 @@ export default function PolicareDashboard() {
                 isPiiMasked={isPiiMasked}
               />
               <CommunityScreen active={activeTab === 'community'} accessLevel={currentTabAccess} />
-              <MarketScreen active={activeTab === 'market'} accessLevel={currentTabAccess} />
+              <MarketScreen
+                active={activeTab === 'market'}
+                accessLevel={currentTabAccess}
+                onLogActivity={addActivityLog}
+                showToast={showToast}
+                onNavigateModule={setActiveTab}
+              />
+              <HistoryScreen
+                active={activeTab === 'history'}
+                activities={activityHistory}
+                activeFilter={historyFilter}
+                onChangeFilter={setHistoryFilter}
+                onNavigateModule={setActiveTab}
+              />
               <PromotionScreen active={activeTab === 'promotion'} accessLevel={currentTabAccess} />
               <AiCompanionScreen active={activeTab === 'aiCompanion'} accessLevel={currentTabAccess} />
               <RoleManagementScreen
                 active={activeTab === 'roles'}
-                currentRoleId={activeUserRoleId}
-                onSwitchRole={(rId) => setActiveUserRoleId(rId)}
-                roles={roles}
-                onUpdateRoles={setRoles}
-                users={users}
-                onUpdateUsers={setUsers}
+                currentUserId={user.id}
                 accessLevel={currentTabAccess}
               />
             </>
@@ -892,85 +597,9 @@ export default function PolicareDashboard() {
         </div>
       </div>
 
-      <SurveyModal isOpen={isSurveyModalOpen} onClose={() => setIsSurveyModalOpen(false)} onSurveyCreated={fetchSurveys} API_URL={API_URL} />
+      <SurveyModal isOpen={isSurveyModalOpen} onClose={() => setIsSurveyModalOpen(false)} API_URL={API_URL} />
 
-      {isExportModalOpen && (
-        <div className="modal-overlay" onClick={(e) => e.target.classList.contains('modal-overlay') && setIsExportModalOpen(false)}>
-          <div className="modal-box" style={{ width: '520px' }}>
-            <div className="modal-hd">
-              <div className="modal-hd-icon" style={{ background: 'var(--blue-s)' }}>
-                <span className="ic" style={{ color: 'var(--blue)' }}>file_download</span>
-              </div>
-              <div>
-                <div className="modal-title">Unduh Laporan</div>
-                <div className="modal-sub">Ekspor data Policare untuk keperluan arsip & audit</div>
-              </div>
-              <button className="modal-close" onClick={() => setIsExportModalOpen(false)}>
-                <span className="ic s">close</span>
-              </button>
-            </div>
-
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-              <div>
-                <label style={{ display: 'block', fontSize: '11.5px', fontWeight: 700, color: 'var(--t2)', marginBottom: '8px', letterSpacing: '.04em', textTransform: 'uppercase' }}>Pilih Cakupan Laporan</label>
-                <select
-                  value={exportScope}
-                  onChange={(e) => setExportScope(e.target.value)}
-                  className="inp">
-                  <option value="Semua Modul">Semua Modul — Ringkasan Eksekutif</option>
-                  <option value="Voice & Feedback">Voice & Feedback — Log Pasien & Nakes</option>
-                  <option value="Crisis Audit Trail">Crisis Management — Rekam Jejak Penanganan</option>
-                  <option value="SKM Report">Survei Kepuasan (SKM) — 2026</option>
-                  <option value="Loyalty Outreach">Program Loyalitas & WhatsApp Outreach</option>
-                </select>
-              </div>
-
-              <div>
-                <label style={{ display: 'block', fontSize: '11.5px', fontWeight: 700, color: 'var(--t2)', marginBottom: '8px', letterSpacing: '.04em', textTransform: 'uppercase' }}>Format File</label>
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '8px' }}>
-                  {[
-                    { fmt: 'PDF', icon: 'picture_as_pdf', desc: 'Siap cetak' },
-                    { fmt: 'Excel (.xlsx)', icon: 'table_chart', desc: 'Data mentah' },
-                    { fmt: 'CSV', icon: 'dataset', desc: 'Import sistem' }
-                  ].map(({ fmt, icon, desc }) => (
-                    <div
-                      key={fmt}
-                      className={`export-option ${exportFormat === fmt ? 'selected' : ''}`}
-                      style={{ flexDirection: 'column', textAlign: 'center', padding: '14px 10px', marginBottom: 0 }}
-                      onClick={() => setExportFormat(fmt)}>
-                      <div className="export-option-icon" style={{ margin: '0 auto 8px' }}>
-                        <span className="ic" style={{ color: exportFormat === fmt ? undefined : 'var(--blue)' }}>{icon}</span>
-                      </div>
-                      <div style={{ fontWeight: 700, fontSize: '12.5px', color: 'var(--t1)' }}>{fmt}</div>
-                      <div style={{ fontSize: '10.5px', color: 'var(--t3)', marginTop: '2px' }}>{desc}</div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              <div style={{ padding: '11px 14px', borderRadius: 'var(--r8)', background: 'var(--blue-s)', border: '1.5px solid var(--blue-m)', fontSize: '12px', color: 'var(--t2)', display: 'flex', gap: '8px', alignItems: 'flex-start' }}>
-                <span className="ic s" style={{ color: 'var(--blue)', marginTop: '1px', flexShrink: 0 }}>info</span>
-                <span>File akan diberi stempel digital RSUD Daya Kota Makassar & ditandatangani secara elektronik.</span>
-              </div>
-            </div>
-
-            <div className="modal-ft">
-              <button type="button" className="btn ghost" onClick={() => setIsExportModalOpen(false)}>Batalkan</button>
-              <button
-                type="button"
-                className="btn pri"
-                onClick={() => {
-                  showToast('Laporan Diunduh', `${exportScope} berhasil diekspor dalam format ${exportFormat}.`, 'success');
-                  setIsExportModalOpen(false);
-                }}>
-                <span className="ic s">download</span> Unduh Sekarang
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* PUSAT KEAMANAN & KEPATUHAN PRIVASI (UU PDP NO. 27/2022) */}
+      {/* PELINDUNGAN DATA PASIEN */}
       {isSecurityModalOpen && (
         <div className="modal-overlay" onClick={(e) => e.target.classList.contains('modal-overlay') && setIsSecurityModalOpen(false)}>
           <div className="modal-box" style={{ width: '640px' }}>
@@ -979,47 +608,27 @@ export default function PolicareDashboard() {
                 <span className="ic" style={{ color: 'var(--green)' }}>verified_user</span>
               </div>
               <div>
-                <div className="modal-title">Pusat Keamanan &amp; Tata Kelola Privasi Data</div>
-                <div className="modal-sub">Standar Kepatuhan UU PDP No. 27/2022 &amp; PMK Rekam Medis RSUD Daya</div>
+                <div className="modal-title">Pelindungan Data Pasien</div>
+                <div className="modal-sub">Apa yang sudah dan belum dilakukan sistem</div>
               </div>
               <button className="modal-close" onClick={() => setIsSecurityModalOpen(false)}>
                 <span className="ic s">close</span>
               </button>
             </div>
 
+            {/* Tulis hanya yang benar-benar dikerjakan sistem. Perbarui daftar ini bila kodenya berubah. */}
             <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-              {/* STATUS GRID */}
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
-                <div style={{ padding: '12px 14px', borderRadius: 'var(--r10)', background: 'var(--green-s)', border: '1.5px solid var(--green-m)' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px', color: 'var(--green)', fontWeight: 700, fontSize: '12px' }}>
-                    <span className="ic s">gpp_good</span> UU No. 27/2022 (UU PDP)
-                  </div>
-                  <div style={{ fontSize: '11px', color: 'var(--green)', marginTop: '4px', lineHeight: 1.4 }}>
-                    Patuh Penuh. Seluruh data identitas pasien dan riwayat klinis terlindungi dari paparan publik.
-                  </div>
-                </div>
-
-                <div style={{ padding: '12px 14px', borderRadius: 'var(--r10)', background: 'var(--blue-s)', border: '1.5px solid var(--blue-m)' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px', color: 'var(--blue)', fontWeight: 700, fontSize: '12px' }}>
-                    <span className="ic s">lock</span> Enkripsi Standar Medis
-                  </div>
-                  <div style={{ fontSize: '11px', color: 'var(--blue)', marginTop: '4px', lineHeight: 1.4 }}>
-                    TLS 1.3 in-transit &amp; AES-256 at-rest. Transmisi SIMRS dilindungi tanda tangan digital HMAC SHA-256.
-                  </div>
-                </div>
-              </div>
-
               {/* PII MASKING CONTROLLER */}
               <div style={{ padding: '16px', borderRadius: 'var(--r12)', background: isPiiMasked ? 'var(--green-s)' : 'var(--amber-s)', border: `1.5px solid ${isPiiMasked ? 'var(--green-m)' : 'var(--amber-m)'}`, display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '14px' }}>
                 <div style={{ flex: 1 }}>
                   <div style={{ fontWeight: 700, fontSize: '13px', color: isPiiMasked ? 'var(--green)' : 'var(--amber)', display: 'flex', alignItems: 'center', gap: '6px' }}>
                     <span className="ic s">{isPiiMasked ? 'visibility_off' : 'visibility'}</span>
-                    Sensor Otomatis Data Pasien (PII Masking)
+                    Samarkan data pasien di layar ini
                   </div>
                   <p style={{ fontSize: '11.5px', color: isPiiMasked ? 'var(--green)' : 'var(--amber)', margin: '4px 0 0', lineHeight: 1.45 }}>
                     {isPiiMasked
-                      ? 'Saat ini nomor telepon (0812-****-8899), NIK, dan No. RM pasien otomatis disamarkan di seluruh layar untuk kepatuhan etika medis & demonstrasi.'
-                      : '⚠️ Perhatian: Mode audit data mentah aktif. Seluruh akses tampilan data pasien yang terbuka dicatat secara permanen ke Audit Trail RSUD Daya.'}
+                      ? 'Nama, telepon, dan No. RM pasien disamarkan di layar Anda.'
+                      : 'Data pasien tampil sesuai hak akses Anda. Pastikan layar tidak terlihat orang lain.'}
                   </p>
                 </div>
                 <label className="toggle-switch">
@@ -1030,8 +639,8 @@ export default function PolicareDashboard() {
                       const val = e.target.checked;
                       setIsPiiMasked(val);
                       showToast(
-                        val ? 'Sensor Privasi Pasien Diaktifkan' : 'Perhatian: Mode Audit PII Terbuka',
-                        val ? 'Data pasien (No. HP, RM, NIK) kini disamarkan sesuai standar UU PDP.' : 'Data mentah pasien ditampilkan. Aktivitas ini dicatat ke log audit.',
+                        val ? 'Data pasien disamarkan' : 'Data pasien terbuka',
+                        val ? 'Berlaku di layar Anda sampai diubah lagi.' : 'Pastikan layar Anda tidak terlihat orang lain.',
                         val ? 'success' : 'warn'
                       );
                     }}
@@ -1040,35 +649,31 @@ export default function PolicareDashboard() {
                 </label>
               </div>
 
-              {/* ZERO DATA RETENTION AI GUARANTEE */}
-              <div style={{ padding: '14px', borderRadius: 'var(--r12)', background: 'var(--srf2)', border: '1.5px solid var(--line)' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '6px' }}>
-                  <span className="ic s" style={{ color: 'var(--loy)' }}>smart_toy</span>
-                  <strong style={{ fontSize: '12.5px', color: 'var(--t1)' }}>Garansi Isolasi Sinteta AI (Zero Data Retention)</strong>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '10px' }}>
+                <div style={{ padding: '12px 14px', borderRadius: 'var(--r10)', background: 'var(--green-s)', border: '1.5px solid var(--green-m)', fontSize: '11.5px', color: 'var(--t1)', lineHeight: 1.5 }}>
+                  <strong style={{ color: 'var(--green)' }}>Sudah berjalan</strong>
+                  <ul style={{ margin: '6px 0 0', paddingLeft: '16px' }}>
+                    <li>Nama, telepon, dan No. RM pelapor keluhan disimpan terenkripsi (AES-256-GCM).</li>
+                    <li>Selain ADMIN modul Radar, server hanya mengirim versi tersamar.</li>
+                    <li>Perubahan data keluhan, login, serta perubahan pengguna dan role dicatat di log yang tidak bisa diubah.</li>
+                  </ul>
                 </div>
-                <div style={{ fontSize: '11.5px', color: 'var(--t2)', lineHeight: 1.5 }}>
-                  Model AI hanya memproses ringkasan keluhan secara lokal dan terisolasi. Rekam medis pasien <strong>tidak pernah disimpan</strong>, <strong>tidak dijadikan bahan pelatihan model publik</strong>, dan tidak meninggalkan server internal RSUD Daya Kota Makassar.
+                <div style={{ padding: '12px 14px', borderRadius: 'var(--r10)', background: 'var(--amber-s)', border: '1.5px solid var(--amber-m)', fontSize: '11.5px', color: 'var(--t1)', lineHeight: 1.5 }}>
+                  <strong style={{ color: 'var(--amber)' }}>Belum tersedia</strong>
+                  <ul style={{ margin: '6px 0 0', paddingLeft: '16px' }}>
+                    <li>Catatan siapa saja yang melihat data pasien.</li>
+                    <li>Aturan masa simpan dan penghapusan data pasien.</li>
+                    <li>Penilaian kepatuhan UU No. 27/2022 (PDP) oleh pihak berwenang di rumah sakit.</li>
+                  </ul>
                 </div>
               </div>
-
-              {/* AUDIT TRAIL NOTICE */}
-              <div style={{ fontSize: '11px', color: 'var(--t3)', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                <span className="ic s" style={{ fontSize: '13px' }}>history</span>
-                Log keamanan &amp; autentikasi sesi terakhir: <strong>RSUD-DAYA-NODE-MAKASSAR · Sesi Aman</strong>
+              <div style={{ fontSize: '11.5px', color: 'var(--t3)', lineHeight: 1.5 }}>
+                Isi keluhan tidak dienkripsi, jadi jangan menulis identitas pasien di dalamnya. Belum ada layanan AI yang tersambung, sehingga tidak ada data pasien yang dikirim ke AI.
               </div>
             </div>
 
             <div className="modal-ft">
               <button type="button" className="btn ghost" onClick={() => setIsSecurityModalOpen(false)}>Tutup</button>
-              <button
-                type="button"
-                className="btn pri"
-                onClick={() => {
-                  showToast('Pengaturan Keamanan Disimpan', 'Konfigurasi privasi & proteksi UU PDP telah diperbarui.', 'success');
-                  setIsSecurityModalOpen(false);
-                }}>
-                <span className="ic s">check</span> Simpan &amp; Terapkan
-              </button>
             </div>
           </div>
         </div>

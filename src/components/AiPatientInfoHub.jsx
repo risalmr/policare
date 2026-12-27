@@ -455,7 +455,7 @@ export default function AiPatientInfoHub({ showToast }) {
   const handleSendTrackingLink = (p) => {
     PolicareApi.sendQueueLinkToPatient(p.rm, p.phone);
     if (showToast) {
-      showToast('Tautan Terkirim', `Link tracking antrean pasien ${p.name} (${p.rm}) berhasil dikirim ke WhatsApp ${p.phone}.`, 'success');
+      showToast('Contoh: tidak terkirim', 'WhatsApp belum tersambung.', 'info');
     }
   };
 
@@ -487,14 +487,14 @@ export default function AiPatientInfoHub({ showToast }) {
   // Send Pharmacy Ready Notification
   const handleNotifyPharmacy = (rx) => {
     setPharmacyList(prev => prev.map(p => p.rxId === rx.rxId ? { ...p, notified: true } : p));
-    if (showToast) showToast('Notifikasi Terkirim', 'Pemberitahuan obat siap ambil terkirim via WhatsApp ke pasien ' + rx.patientName + ' (' + rx.counter + ').', 'success');
+    if (showToast) showToast('Contoh: tidak terkirim', 'Pemberitahuan obat hanya ditandai di layar ini.', 'info');
   };
 
   // Send Surgery Reminder
   const handleSendSurgeryReminder = (surg) => {
     setSurgeryList(prev => prev.map(s => s.id === surg.id ? { ...s, reminderSent: true } : s));
     PolicareApi.sendSurgeryReminder(surg.rm, surg.phase);
-    if (showToast) showToast('Reminder Operasi Terkirim', 'Pengingat ' + surg.phase + ' & instruksi puasa berhasil dikirim via WhatsApp ke ' + surg.patientName + '.', 'success');
+    if (showToast) showToast('Contoh: tidak terkirim', 'Pengingat operasi hanya ditandai di layar ini. Hubungi pasien secara manual.', 'info');
   };
 
   // Handle Simulator Bot Response (Included multi-queue personal tracking)
@@ -596,7 +596,7 @@ export default function AiPatientInfoHub({ showToast }) {
             Pusat Akses Informasi Pasien dari RS (Katalog Publik &amp; Integrasi SIMRS)
           </h3>
           <p style={{ margin: 0, fontSize: '12px', color: '#94a3b8', lineHeight: '1.5' }}>
-            Hubungkan data SIMRS secara realtime agar pasien dapat mengetahui sekarang antrean ke berapa di berbagai titik layanan (Admisi, Poli, Penunjang, &amp; Farmasi) serta akses mandiri di portal Customer Facing.
+            Rancangan: data SIMRS dihubungkan agar pasien dapat mengetahui sekarang antrean ke berapa di berbagai titik layanan (Admisi, Poli, Penunjang, &amp; Farmasi) serta akses mandiri di portal Customer Facing.
           </p>
         </div>
 
@@ -627,8 +627,8 @@ export default function AiPatientInfoHub({ showToast }) {
         <div className="kcard">
           <div className="kcard-ic"><span className="ic" style={{ color: '#10b981' }}>sensors</span></div>
           <div className="kcard-lbl">Bridging SIMRS Multi-Queue</div>
-          <div className="kcard-v" style={{ color: '#10b981', fontSize: '17px' }}>Live Syncing</div>
-          <div className="kcard-d up">Latency: 28ms · HTTP 200</div>
+          <div className="kcard-v" style={{ color: 'var(--t3)', fontSize: '17px' }}>Belum tersambung</div>
+          <div className="kcard-d fl">Angka di layar ini contoh</div>
         </div>
         <div className="kcard">
           <div className="kcard-ic"><span className="ic" style={{ color: '#f59e0b' }}>medication</span></div>
@@ -659,7 +659,7 @@ export default function AiPatientInfoHub({ showToast }) {
             color: activeSubView === 'patient' ? '#ffffff' : 'var(--t2)'
           }}>
           <span className="ic s" style={{ fontSize: '18px' }}>contact_phone</span>
-          1. INFORMASI KE PASIEN (Live SIMRS Multi-Queue, Tracking Pasien, &amp; Customer Facing)
+          1. INFORMASI KE PASIEN (Antrean, Tracking Pasien, &amp; Customer Facing)
         </button>
 
         <button
@@ -688,9 +688,9 @@ export default function AiPatientInfoHub({ showToast }) {
               <div className="card-hd-l">
                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                   <span className="ic" style={{ color: '#2563eb', fontSize: '20px' }}>sync_alt</span>
-                  <div className="card-title">Live Tracking Antrean Pasien Terdaftar (SIMRS Multi-Queue Journey)</div>
+                  <div className="card-title">Antrean Pasien (contoh)</div>
                   <span className="bdg s" style={{ background: '#dcfce7', color: '#166534', border: '1px solid #86efac', fontSize: '10px', fontWeight: 700 }}>
-                    ● REALTIME BRIDGING AKTIF
+                    SIMRS BELUM TERSAMBUNG
                   </span>
                 </div>
                 <div className="card-sub">
@@ -829,7 +829,7 @@ export default function AiPatientInfoHub({ showToast }) {
                 <div className="card-hd-l">
                   <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                     <span className="ic" style={{ color: '#2563eb', fontSize: '18px' }}>calendar_month</span>
-                    <div className="card-title">Jadwal Dokter Poliklinik (Live SIMRS)</div>
+                    <div className="card-title">Jadwal Dokter Poliklinik (contoh)</div>
                   </div>
                   <div className="card-sub">Data jadwal harian, jam praktek, dan sisa kuota antrean hari ini</div>
                 </div>
@@ -904,7 +904,7 @@ export default function AiPatientInfoHub({ showToast }) {
                             className="btn pri xs"
                             style={{ background: rx.notified ? '#94a3b8' : '#16a34a', fontSize: '10px', padding: '2px 6px' }}>
                             <span className="ic s" style={{ fontSize: '12px' }}>send</span>
-                            {rx.notified ? 'WA Terkirim' : 'Kirim Notif WA'}
+                            {rx.notified ? 'Ditandai' : 'Kirim Notif WA'}
                           </button>
                         </div>
                       )}
@@ -961,7 +961,7 @@ export default function AiPatientInfoHub({ showToast }) {
                         className="btn pri xs"
                         style={{ background: surg.reminderSent ? '#94a3b8' : '#8b5cf6' }}>
                         <span className="ic s">notifications</span>
-                        {surg.reminderSent ? 'Reminder Terkirim' : 'Kirim Pengingat WA (' + surg.phase + ')'}
+                        {surg.reminderSent ? 'Ditandai' : 'Kirim Pengingat WA (' + surg.phase + ')'}
                       </button>
                     </div>
                   </div>

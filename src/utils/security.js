@@ -79,9 +79,19 @@ export const SecuritySession = {
   TOKEN_KEY: 'policare_sec_token',
   USER_KEY: 'policare_sec_user',
 
+  // Access token hasil login disimpan DI MEMORI (hilang saat halaman ditutup/dimuat ulang; sesi dipulihkan
+  // lewat cookie refresh httpOnly). Tidak ditulis ke storage agar tidak bisa dibaca skrip lain.
+  _accessToken: null,
+
+  setAccessToken(token) {
+    this._accessToken = token || null;
+  },
+
   getToken() {
+    if (this._accessToken) return this._accessToken;
     try {
-      return sessionStorage.getItem(this.TOKEN_KEY) || 'SEC_TOKEN_RSUD_DAYA_ACTIVE';
+      // Cadangan khusus development: token uji yang ditempel manual (npm run token). Tidak ada token bawaan palsu.
+      return sessionStorage.getItem(this.TOKEN_KEY) || null;
     } catch {
       return null;
     }
@@ -94,6 +104,7 @@ export const SecuritySession = {
   },
 
   clearSession() {
+    this._accessToken = null;
     try {
       sessionStorage.removeItem(this.TOKEN_KEY);
       sessionStorage.removeItem(this.USER_KEY);

@@ -320,7 +320,7 @@ export function CommunityScreen({ active, accessLevel = 'ADMIN' }) {
     setCommunities([...communities, createdObj]);
     setIsCreateCommOpen(false);
     setCommActiveTab(newTabKey);
-    showToast(`🎉 Komunitas "${newCommName}" berhasil dibuat! Pembina: ${newCommDoctor} & ${newCommNurse}`);
+    showToast(`Contoh: komunitas "${newCommName}" hanya tampil di layar ini, belum tersimpan.`);
     // Reset
     setNewCommName('');
     setNewCommDesc('');
@@ -373,7 +373,7 @@ export function CommunityScreen({ active, accessLevel = 'ADMIN' }) {
 
     setIsAddMemberOpen(false);
     const targetCommName = communities.find(c => c.id === selectedCommForMember)?.name || 'Komunitas';
-    showToast(`✅ Pasien ${name} (${rm}) berhasil dimasukkan ke ${targetCommName} oleh ${inputMemberEnroller}! ${sendWaInvitation ? 'Undangan WA terkirim 📲' : ''}`);
+    showToast(`Contoh: pasien ditambahkan ke ${targetCommName} di layar ini saja.${sendWaInvitation ? ' Undangan WhatsApp TIDAK dikirim.' : ''}`);
 
     // Reset manual input
     setInputMemberName('');
@@ -397,7 +397,7 @@ export function CommunityScreen({ active, accessLevel = 'ADMIN' }) {
       return c;
     }));
 
-    showToast(`🔄 Member ${transferMemberModal.name} berhasil dipindahkan ke ${newComm?.name}!`);
+    showToast(`Contoh: anggota dipindahkan ke ${newComm?.name} di layar ini saja.`);
     setTransferMemberModal(null);
   };
 
@@ -409,7 +409,7 @@ export function CommunityScreen({ active, accessLevel = 'ADMIN' }) {
         setCommunities(communities.map(c => c.id === targetMem.communityId ? { ...c, membersCount: Math.max(0, c.membersCount - 1) } : c));
       }
       setMembers(members.filter(m => m.id !== memId));
-      showToast(`🗑️ ${memName} telah dikeluarkan dari komunitas.`);
+      showToast(`Contoh: ${memName} dikeluarkan di layar ini saja.`);
     }
   };
 
@@ -679,9 +679,7 @@ export function CommunityScreen({ active, accessLevel = 'ADMIN' }) {
                 </div>
                 <div style={{ display: 'flex', gap: '7px', marginTop: '9px' }}>
                   <button className="btn loy" style={{ flex: 1, justifyContent: 'center' }} onClick={() => {
-                    // Auto batch add sample
-                    const countAdded = simrsPatients.length;
-                    showToast(`⚡ Sinteta AI berhasil me-referensikan ${countAdded} pasien dari SIMRS ke Komunitas Bumil T3!`);
+                    showToast('Contoh: belum ada pasien yang didaftarkan. SIMRS dan AI belum tersambung.');
                   }}>
                     <span className="ic s">auto_awesome</span> Enrol Semua ({simrsPatients.length} Pasien)
                   </button>
@@ -886,7 +884,7 @@ export function CommunityScreen({ active, accessLevel = 'ADMIN' }) {
                             <button
                               className="btn ghost xs ico"
                               title="Kirim pesan WA"
-                              onClick={() => alert(`📱 Mengirim WhatsApp pengingat / chat ke ${m.name} (${m.phone})`)}>
+                              onClick={() => alert('Contoh: WhatsApp belum tersambung, tidak ada pesan yang dikirim.')}>
                               <span className="ic s" style={{ color: '#10b981' }}>chat</span>
                             </button>
                             <button
@@ -1402,58 +1400,6 @@ export function CommunityScreen({ active, accessLevel = 'ADMIN' }) {
           </div>
         </div>
       )}
-    </div>
-  );
-}
-
-export function MarketScreen({ active }) {
-  if (!active) return null;
-  return (
-    <div className="screen on" id="s-market">
-      <div className="ph">
-        <div className="ph-text"><h2>Intelijen Pasar</h2><p>Data pasar, kompetitor, dan peluang strategis — otomatis dari Sinteta.</p></div>
-        <div className="ph-act"><button className="btn pri" onClick={() => alert('Refreshing insights...')}><span className="ic s">refresh</span>Refresh Insight</button></div>
-      </div>
-      <div className="kstrip k4">
-        <div className="kcard kg"><div className="kcard-ic"><span className="ic">trending_up</span></div><div className="kcard-lbl">Market Share</div><div className="kcard-v">34<small>%</small></div><div className="kcard-d up">RS Ibu &amp; Anak Makassar</div></div>
-        <div className="kcard"><div className="kcard-ic"><span className="ic">star</span></div><div className="kcard-lbl">Reputation Score</div><div className="kcard-v">4.8<small>/5</small></div><div className="kcard-d up"><span className="ic s">arrow_upward</span>Tertinggi di segmen</div></div>
-        <div className="kcard"><div className="kcard-ic"><span className="ic">business</span></div><div className="kcard-lbl">Kompetitor Dipantau</div><div className="kcard-v">6</div><div className="kcard-d fl">Active monitoring</div></div>
-        <div className="kcard"><div className="kcard-ic"><span className="ic">newspaper</span></div><div className="kcard-lbl">Industry Signals</div><div className="kcard-v">3</div><div className="kcard-d up">Tren relevan</div></div>
-      </div>
-      <div className="g21">
-        <div className="col">
-          <div className="card">
-            <div className="card-hd"><div className="card-hd-l"><div className="card-title">Get Data</div><div className="card-sub">Market, Consumer &amp; Industry · Academic Findings</div></div><span className="bdg b">Auto-collect</span></div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '7px' }}>
-              <div className="ab b"><div className="ab-hd"><span className="ic s">trending_up</span>Telemedicine ANC — +24% YoY</div><div className="ab-body">Minat konsultasi ANC online naik 38% di Makassar. Policare menjadi kanal telemedicine langsung.</div></div>
-              <div className="ab m"><div className="ab-hd"><span className="ic s">pregnant_woman</span>Paket Wellness Pasca Lahir</div><div className="ab-body">RS Bunda Makassar baru luncurkan paket post-partum. Potensi Rp 15–25 jt/pasien via Policare.</div></div>
-              <div className="ab b"><div className="ab-hd"><span className="ic s">hub</span>Komunitas Ibu Digital +45%</div><div className="ab-body">Grup parenting Makassar sangat aktif. Komunitas Policare menjadi kanal retensi organik.</div></div>
-            </div>
-          </div>
-          <div className="card">
-            <div className="card-hd"><div className="card-hd-l"><div className="card-title">Service Benchmarking</div></div><span className="bdg b">6 Peers</span></div>
-            <table className="tbl"><thead><tr><th>#</th><th>RS</th><th>Rating</th><th>Loyalty</th></tr></thead><tbody>
-              <tr><td style={{ color: 'var(--t3)', fontWeight: '700' }}>★</td><td><div className="td1" style={{ color: 'var(--blue)' }}>RSUD Daya Kota Makassar</div><div className="td2">Policare aktif</div></td><td style={{ color: 'var(--green)', fontWeight: '700' }}>4.8</td><td><span className="bdg loy">Policare</span></td></tr>
-              <tr><td style={{ color: 'var(--t3)', fontWeight: '700' }}>2</td><td><div className="td1">RS Bunda Makassar</div></td><td style={{ color: 'var(--amber)', fontWeight: '700' }}>4.5</td><td><span className="bdg n">Sendiri</span></td></tr>
-              <tr><td style={{ color: 'var(--t3)', fontWeight: '700' }}>3</td><td><div className="td1">RSIA Siti Fatimah</div></td><td style={{ fontWeight: '700' }}>4.2</td><td><span className="bdg n">Tidak ada</span></td></tr>
-              <tr><td style={{ color: 'var(--t3)', fontWeight: '700' }}>4</td><td><div className="td1">Klinik Kartini</div></td><td style={{ fontWeight: '700' }}>4.1</td><td><span className="bdg n">Tidak ada</span></td></tr>
-            </tbody></table>
-          </div>
-        </div>
-        <div className="col">
-          <div className="card">
-            <div className="card-hd"><div className="card-hd-l"><div className="card-title">Key Insight → Aksi</div></div></div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-              <div style={{ padding: '12px 14px', borderRadius: 'var(--r12)', border: '1px solid var(--loy-m)', background: 'var(--loy-s)' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '6px' }}>
-                  <div style={{ fontSize: '12.5px', fontWeight: '600', color: 'var(--loy)' }}>Peluang: Telemedicine ANC</div>
-                </div>
-                <div style={{ fontSize: '12px', color: 'var(--t2)', lineHeight: '1.5' }}>Aktifkan fitur konsultasi online di Policare App. Potensi 200+ pasien baru/bulan.</div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
     </div>
   );
 }

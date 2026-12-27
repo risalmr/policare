@@ -336,6 +336,7 @@
   }
   .nb-r   { background: var(--red-s);   color: var(--red);   border: 1px solid var(--red-m); }
   .nb-a   { background: var(--amber-s); color: var(--amber); border: 1px solid var(--amber-m); }
+  .nb-b   { background: var(--blue-s);  color: var(--blue);  border: 1px solid var(--blue-m); }
   .nb-loy { background: var(--loy-s);   color: var(--loy);   border: 1px solid var(--loy-m); }
   .nb-g   { background: var(--green-s); color: var(--green); border: 1px solid var(--green-m); }
 

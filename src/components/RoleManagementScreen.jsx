@@ -1,28 +1,38 @@
-import { useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
+import { adminApi } from '../services/authApi';
 
 /* ─────────────────────────────────────────────────────────────────────────────
  *  RoleManagementScreen.jsx — Manajemen Pengguna, Role & Hak Akses
- *  Pengaturan: Role-Based Access Control (RBAC) & User Management RSUD Daya
+ *  Terhubung ke backend (/api/v1/admin/users dan /admin/roles). Data pengguna dan role
+ *  TIDAK lagi disimpan di browser: semua perubahan ditulis ke database dan dicatat di audit keamanan.
  *
- *  Fitur Utama:
- *  1. Kelola Pengguna (Tambah User, Edit Role, Status Akun)
- *  2. Matriks Hak Akses Granular (Admin, Editor, Viewer, No Access per Modul)
- *  3. Buat Role Kustom & Konfigurasi Izin
- *  4. Simulasi Akses Persona Pengguna
+ *  Aturan yang ditegakkan SERVER (layar ini hanya menampilkan pesannya):
+ *   - hanya pengguna dengan izin ADMIN pada modul "Pengaturan & Hak Akses" yang boleh mengubah;
+ *   - tidak boleh mengubah/menonaktifkan/menghapus akun sendiri;
+ *   - harus selalu tersisa minimal satu admin aktif;
+ *   - role bawaan sistem tidak bisa diubah/dihapus; role yang masih dipakai tidak bisa dihapus.
+ *  Kata sandi sementara hanya tampil SEKALI setelah akun dibuat / sandi direset.
  * ─────────────────────────────────────────────────────────────────────────────*/
 
-export default function RoleManagementScreen({
-  active,
-  currentRoleId = 'humas',
-  onSwitchRole,
-  roles: parentRoles,
-  onUpdateRoles,
-  users: parentUsers,
-  onUpdateUsers,
-  accessLevel = 'ADMIN'
-}) {
-  const isReadOnly = accessLevel === 'VIEWER';
+const fmtLastLogin = (iso) => {
+  if (!iso) return 'Belum pernah login';
+  return new Date(iso).toLocaleString('id-ID', {
+    timeZone: 'Asia/Makassar', day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit',
+  }) + ' WITA';
+};
+
+const EMPTY_PERMS = Object.fromEntries(
+  ['radar', 'crisis', 'survey', 'market', 'simrsFollowUp', 'studio', 'community', 'promotion', 'aiCompanion', 'roles'].map((m) => [m, 'NO_ACCESS'])
+);
+
+export default function RoleManagementScreen({ active, accessLevel = 'NO_ACCESS', currentUserId }) {
+  const isReadOnly = accessLevel !== 'ADMIN';
   const [activeTab, setActiveTab] = useState('users'); // 'users' | 'roles' | 'matrix'
+  const [users, setUsers] = useState([]);
+  const [roles, setRoles] = useState([]);
+  const [loading, setLoading] = useState(false);
+  const [loadError, setLoadError] = useState(null);
+  const [busy, setBusy] = useState(false);
 
   // Modules List in Policare
   const MODULES = [
@@ -46,309 +56,157 @@ export default function RoleManagementScreen({
     NO_ACCESS: { label: 'Terkunci', color: '#dc2626', bg: 'rgba(220,38,38,0.12)', icon: 'lock' }
   };
 
-  // Default Roles if not passed
-  const defaultRoles = [
-    {
-      id: 'superadmin',
-      name: 'Super Admin (Instalasi IT & SIMRS)',
-      badgeColor: '#4f30db',
-      userCount: 2,
-      description: 'Akses teknis dan konfigurasi penuh terhadap seluruh modul, audit sistem, dan pengaturan hak akses RBAC.',
-      permissions: {
-        radar: 'ADMIN',
-        crisis: 'ADMIN',
-        survey: 'ADMIN',
-        market: 'ADMIN',
-        simrsFollowUp: 'ADMIN',
-        studio: 'ADMIN',
-        community: 'ADMIN',
-        promotion: 'ADMIN',
-        aiCompanion: 'ADMIN',
-        roles: 'ADMIN'
-      }
-    },
-    {
-      id: 'direktur',
-      name: 'Direktur Utama (Pimpinan RS)',
-      badgeColor: '#7c3aed',
-      userCount: 2,
-      description: 'Penerima dan pemonitor laporan akhir. Memiliki akses pantau (View) ke seluruh modul tanpa aksi eksekusi teknis operasional.',
-      permissions: {
-        radar: 'VIEWER',
-        crisis: 'VIEWER',
-        survey: 'VIEWER',
-        market: 'VIEWER',
-        simrsFollowUp: 'VIEWER',
-        studio: 'VIEWER',
-        community: 'VIEWER',
-        promotion: 'VIEWER',
-        aiCompanion: 'VIEWER',
-        roles: 'VIEWER'
-      }
-    },
-    {
-      id: 'humas',
-      name: 'Yanmas / Humas & Pengaduan',
-      badgeColor: '#0284c7',
-      userCount: 4,
-      description: 'Eksekutor utama penanganan suara pasien, tindak lanjut komplain, resolusi krisis, riset SKM, dan follow-up WhatsApp.',
-      permissions: {
-        radar: 'ADMIN',
-        crisis: 'ADMIN',
-        survey: 'ADMIN',
-        market: 'VIEWER',
-        simrsFollowUp: 'ADMIN',
-        studio: 'VIEWER',
-        community: 'ADMIN',
-        promotion: 'VIEWER',
-        aiCompanion: 'ADMIN',
-        roles: 'VIEWER'
-      }
-    },
-    {
-      id: 'promkes',
-      name: 'Bagian Promkes & Pemasaran',
-      badgeColor: '#ea580c',
-      userCount: 3,
-      description: 'Eksekutor produksi konten edukasi kesehatan, kampanye promosi layanan, riset pasar, dan komunitas pasien.',
-      permissions: {
-        radar: 'VIEWER',
-        crisis: 'NO_ACCESS',
-        survey: 'VIEWER',
-        market: 'ADMIN',
-        simrsFollowUp: 'VIEWER',
-        studio: 'ADMIN',
-        community: 'ADMIN',
-        promotion: 'ADMIN',
-        aiCompanion: 'EDITOR',
-        roles: 'NO_ACCESS'
-      }
-    },
-    {
-      id: 'mutu',
-      name: 'Komite Mutu & Keselamatan (KMKP)',
-      badgeColor: '#059669',
-      userCount: 3,
-      description: 'Penerima laporan mutu dan audit indikator. Memantau keluhan mutu dan capaian SKM tanpa eksekusi langsung ke publik.',
-      permissions: {
-        radar: 'VIEWER',
-        crisis: 'VIEWER',
-        survey: 'VIEWER',
-        market: 'NO_ACCESS',
-        simrsFollowUp: 'VIEWER',
-        studio: 'NO_ACCESS',
-        community: 'NO_ACCESS',
-        promotion: 'VIEWER',
-        aiCompanion: 'VIEWER',
-        roles: 'NO_ACCESS'
-      }
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    setLoadError(null);
+    try {
+      const [u, r] = await Promise.all([adminApi.listUsers(), adminApi.listRoles()]);
+      setUsers(u);
+      setRoles(r);
+    } catch (err) {
+      setLoadError(err.message);
+    } finally {
+      setLoading(false);
     }
-  ];
+  }, []);
 
-  const roles = parentRoles || defaultRoles;
-  const setRoles = (updater) => {
-    const updated = typeof updater === 'function' ? updater(roles) : updater;
-    if (onUpdateRoles) onUpdateRoles(updated);
-  };
+  // Data dimuat dari server setiap layar dibuka.
+  useEffect(() => { if (active) load(); }, [active, load]);
 
-  // Default Users List
-  const defaultUsers = [
-    {
-      id: 'u-0',
-      name: 'Bpk. Ilham Hidayat, S.Kom',
-      nip: '19850614 201001 1 008',
-      email: 'ilham.it@rsuddaya.makassar.go.id',
-      phone: '0813-5566-7788',
-      unit: 'Instalasi Sistem Informasi & TI (SIMRS)',
-      roleId: 'superadmin',
-      roleName: 'Super Admin (Instalasi IT & SIMRS)',
-      status: 'Aktif',
-      avatar: 'IH',
-      avatarColor: '#4f30db',
-      lastActive: 'Online sekarang'
-    },
-    {
-      id: 'u-1',
-      name: 'Bpk. Fajar Pratama, S.I.Kom',
-      nip: '19880412 201201 1 004',
-      email: 'fajar.humas@rsuddaya.makassar.go.id',
-      phone: '0812-4455-6677',
-      unit: 'Sub Bagian Humas & Pengaduan Masyarakat',
-      roleId: 'humas',
-      roleName: 'Yanmas / Humas & Pengaduan',
-      status: 'Aktif',
-      avatar: 'FP',
-      avatarColor: '#0284c7',
-      lastActive: 'Hari ini, 09:12 WITA'
-    },
-    {
-      id: 'u-2',
-      name: 'dr. Hj. Ratna Kusuma, Sp.A, M.Kes',
-      nip: '19750915 200312 2 001',
-      email: 'ratna.kusuma@rsuddaya.makassar.go.id',
-      phone: '0811-9876-5432',
-      unit: 'Direksi / Pimpinan Utama RSUD Daya',
-      roleId: 'direktur',
-      roleName: 'Direktur / Pimpinan RS',
-      status: 'Aktif',
-      avatar: 'DR',
-      avatarColor: '#4f30db',
-      lastActive: 'Hari ini, 08:30 WITA'
-    },
-    {
-      id: 'u-3',
-      name: 'Sdri. Amanda Putri, S.KM',
-      nip: '19920318 201502 2 003',
-      email: 'amanda.promkes@rsuddaya.makassar.go.id',
-      phone: '0852-3344-5566',
-      unit: 'Instalasi Promosi Kesehatan RS (PKRS)',
-      roleId: 'promkes',
-      roleName: 'Bagian Promkes & Pemasaran',
-      status: 'Aktif',
-      avatar: 'AP',
-      avatarColor: '#ea580c',
-      lastActive: 'Kemarin, 16:45 WITA'
-    },
-    {
-      id: 'u-4',
-      name: 'dr. Ahmad Asy’ari, Sp.OG',
-      nip: '19810620 200801 1 007',
-      email: 'ahmad.asyari@rsuddaya.makassar.go.id',
-      phone: '0813-2211-9988',
-      unit: 'Komite Medik & Validator Konten',
-      roleId: 'promkes',
-      roleName: 'Bagian Promkes & Pemasaran',
-      status: 'Aktif',
-      avatar: 'AA',
-      avatarColor: '#10b981',
-      lastActive: '2 hari lalu'
-    },
-    {
-      id: 'u-5',
-      name: 'dr. H. Supriyadi, Sp.B (Ketua KMKP)',
-      nip: '19781105 200604 1 002',
-      email: 'supriyadi.mutu@rsuddaya.makassar.go.id',
-      phone: '0812-9900-1122',
-      unit: 'Komite Mutu & Keselamatan Pasien',
-      roleId: 'mutu',
-      roleName: 'Komite Mutu (KMKP)',
-      status: 'Aktif',
-      avatar: 'HS',
-      avatarColor: '#059669',
-      lastActive: 'Hari ini, 07:50 WITA'
-    }
-  ];
-
-  const users = parentUsers || defaultUsers;
-  const setUsers = (updater) => {
-    const updated = typeof updater === 'function' ? updater(users) : updater;
-    if (onUpdateUsers) onUpdateUsers(updated);
-  };
-
-  // Modal States
+  // Modal & pesan
   const [isAddUserModalOpen, setIsAddUserModalOpen] = useState(false);
   const [isEditRoleModalOpen, setIsEditRoleModalOpen] = useState(false);
-  const [selectedRoleForEdit, setSelectedRoleForEdit] = useState(null);
+  const [selectedRoleForEdit, setSelectedRoleForEdit] = useState(null); // id null = role baru
+  const [credential, setCredential] = useState(null); // { name, email, temporaryPassword } — tampil sekali
+  const [copied, setCopied] = useState(false);
   const [toastMessage, setToastMessage] = useState(null);
+  const [formError, setFormError] = useState(null);
 
-  // New User Form State
+  // Form pengguna baru
   const [newUserName, setNewUserName] = useState('');
   const [newUserNip, setNewUserNip] = useState('');
   const [newUserEmail, setNewUserEmail] = useState('');
   const [newUserPhone, setNewUserPhone] = useState('');
   const [newUserUnit, setNewUserUnit] = useState('Sub Bagian Humas & Pengaduan Masyarakat');
-  const [newUserRoleId, setNewUserRoleId] = useState('humas');
+  const [newUserRoleId, setNewUserRoleId] = useState('');
 
   const showToast = (msg) => {
     setToastMessage(msg);
     setTimeout(() => setToastMessage(null), 3500);
   };
 
-  // Add New User Handler
+  // Menjalankan aksi ke server: satu aksi pada satu waktu, kegagalan ditampilkan apa adanya.
+  const run = async (fn, { onError } = {}) => {
+    if (busy) return;
+    setBusy(true);
+    try {
+      return await fn();
+    } catch (err) {
+      if (onError) onError(err.message);
+      else showToast(`⚠️ ${err.message}`);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const openAddUser = () => {
+    setFormError(null);
+    setNewUserRoleId(roles.find((r) => !r.isSystem)?.id || roles[0]?.id || '');
+    setIsAddUserModalOpen(true);
+  };
+
   const handleAddUser = (e) => {
     e.preventDefault();
-    if (!newUserName.trim() || !newUserEmail.trim()) {
-      alert('Nama Lengkap dan Email wajib diisi!');
-      return;
-    }
-
-    const selectedRole = roles.find(r => r.id === newUserRoleId) || roles[0];
-    const initials = newUserName.split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase();
-
-    const newUser = {
-      id: `u-${Date.now()}`,
-      name: newUserName,
-      nip: newUserNip || 'NIP Belum Diatur',
-      email: newUserEmail,
-      phone: newUserPhone || '0812-xxxx-xxxx',
-      unit: newUserUnit,
-      roleId: selectedRole.id,
-      roleName: selectedRole.name,
-      status: 'Aktif',
-      avatar: initials,
-      avatarColor: selectedRole.badgeColor,
-      lastActive: 'Baru dibuat'
-    };
-
-    setUsers([newUser, ...users]);
-    setRoles(prev => prev.map(r => r.id === selectedRole.id ? { ...r, userCount: r.userCount + 1 } : r));
-
-    setIsAddUserModalOpen(false);
-    showToast(`✅ Pengguna "${newUserName}" berhasil ditambahkan dengan role ${selectedRole.name}!`);
-
-    // Reset Form
-    setNewUserName('');
-    setNewUserNip('');
-    setNewUserEmail('');
-    setNewUserPhone('');
+    return run(async () => {
+      const res = await adminApi.createUser({
+        name: newUserName, email: newUserEmail, roleId: newUserRoleId,
+        nip: newUserNip, phone: newUserPhone, unit: newUserUnit,
+      });
+      setIsAddUserModalOpen(false);
+      setCredential({ name: res.user.name, email: res.user.email, temporaryPassword: res.temporaryPassword });
+      setCopied(false);
+      setNewUserName(''); setNewUserNip(''); setNewUserEmail(''); setNewUserPhone('');
+      await load();
+    }, { onError: setFormError });
   };
 
-  // Toggle User Status
-  const handleToggleUserStatus = (userId) => {
-    setUsers(prev => prev.map(u => {
-      if (u.id === userId) {
-        const nextStatus = u.status === 'Aktif' ? 'Nonaktif' : 'Aktif';
-        showToast(`Status pengguna ${u.name} diubah menjadi ${nextStatus}.`);
-        return { ...u, status: nextStatus };
-      }
-      return u;
-    }));
+  const handleChangeUserRole = (u, roleId) => run(async () => {
+    await adminApi.updateUser(u.id, { roleId });
+    showToast(`Role ${u.name} diubah.`);
+    await load();
+  });
+
+  const handleToggleUserStatus = (u) => {
+    const next = u.status === 'ACTIVE' ? 'INACTIVE' : 'ACTIVE';
+    if (next === 'INACTIVE' && !window.confirm(`Nonaktifkan akun ${u.name}? Pengguna akan langsung keluar dari semua sesi.`)) return;
+    return run(async () => {
+      await adminApi.updateUser(u.id, { status: next });
+      showToast(`Akun ${u.name} ${next === 'ACTIVE' ? 'diaktifkan' : 'dinonaktifkan'}.`);
+      await load();
+    });
   };
 
-  // Delete User
-  const handleDeleteUser = (userId, userName) => {
-    if (window.confirm(`Apakah Anda yakin ingin menghapus akun ${userName}?`)) {
-      setUsers(prev => prev.filter(u => u.id !== userId));
-      showToast(`Pengguna ${userName} telah dihapus.`);
-    }
+  const handleResetPassword = (u) => {
+    if (!window.confirm(`Reset kata sandi ${u.name}? Sandi lama tidak berlaku dan semua sesinya diputus.`)) return;
+    return run(async () => {
+      const res = await adminApi.resetPassword(u.id);
+      setCredential({ name: u.name, email: u.email, temporaryPassword: res.temporaryPassword });
+      setCopied(false);
+    });
   };
 
-  // Open Edit Role Modal
+  const handleDeleteUser = (u) => {
+    if (!window.confirm(`Hapus akun ${u.name} secara permanen? Gunakan "Nonaktifkan" bila hanya ingin menutup akses.`)) return;
+    return run(async () => {
+      await adminApi.deleteUser(u.id);
+      showToast(`Pengguna ${u.name} telah dihapus.`);
+      await load();
+    });
+  };
+
+  const copyPassword = async () => {
+    try { await navigator.clipboard.writeText(credential.temporaryPassword); setCopied(true); } catch { /* salin manual */ }
+  };
+
+  // ── Role ───────────────────────────────────────────────────────────────────
   const handleOpenEditRole = (role) => {
+    setFormError(null);
     setSelectedRoleForEdit(JSON.parse(JSON.stringify(role)));
     setIsEditRoleModalOpen(true);
   };
 
-  // Update Permission in Edit Role Modal
-  const handlePermissionChange = (moduleId, level) => {
-    if (!selectedRoleForEdit) return;
-    setSelectedRoleForEdit(prev => ({
-      ...prev,
-      permissions: {
-        ...prev.permissions,
-        [moduleId]: level
-      }
-    }));
+  const handleOpenNewRole = () => {
+    setFormError(null);
+    setSelectedRoleForEdit({ id: null, name: '', description: '', badgeColor: '#4f30db', isSystem: false, permissions: { ...EMPTY_PERMS } });
+    setIsEditRoleModalOpen(true);
   };
 
-  // Save Role Changes
+  const handlePermissionChange = (moduleId, level) => {
+    setSelectedRoleForEdit((prev) => prev && ({ ...prev, permissions: { ...prev.permissions, [moduleId]: level } }));
+  };
+
   const handleSaveRoleChanges = (e) => {
     e.preventDefault();
-    if (!selectedRoleForEdit) return;
+    const r = selectedRoleForEdit;
+    if (!r || r.isSystem) return;
+    return run(async () => {
+      const payload = { name: r.name, description: r.description || '', badgeColor: r.badgeColor, permissions: r.permissions };
+      if (r.id) await adminApi.updateRole(r.id, payload);
+      else await adminApi.createRole(payload);
+      setIsEditRoleModalOpen(false);
+      showToast(`Role "${r.name}" berhasil ${r.id ? 'diperbarui' : 'dibuat'}.`);
+      await load();
+    }, { onError: setFormError });
+  };
 
-    setRoles(prev => prev.map(r => r.id === selectedRoleForEdit.id ? selectedRoleForEdit : r));
-    setIsEditRoleModalOpen(false);
-    showToast(`Hak akses untuk role "${selectedRoleForEdit.name}" berhasil diperbarui!`);
+  const handleDeleteRole = (role) => {
+    if (!window.confirm(`Hapus role "${role.name}"?`)) return;
+    return run(async () => {
+      await adminApi.deleteRole(role.id);
+      showToast(`Role "${role.name}" dihapus.`);
+      await load();
+    });
   };
 
   if (!active) return null;
@@ -390,7 +248,7 @@ export default function RoleManagementScreen({
         </div>
         <div className="ph-act" style={{ display: 'flex', gap: '8px' }}>
           {!isReadOnly ? (
-            <button className="btn pri" onClick={() => setIsAddUserModalOpen(true)} style={{ background: '#4f30db' }}>
+            <button className="btn pri" onClick={openAddUser} style={{ background: '#4f30db' }}>
               <span className="ic s">person_add</span> Tambah Pengguna Baru
             </button>
           ) : (
@@ -406,7 +264,7 @@ export default function RoleManagementScreen({
         <div style={{ display: 'flex', alignItems: 'center', gap: '10px', background: 'var(--blue-s)', border: '1.5px solid var(--blue-m)', padding: '12px 16px', borderRadius: 'var(--r10)', marginBottom: '16px' }}>
           <span className="ic s" style={{ color: 'var(--blue)', fontSize: '20px' }}>info</span>
           <div style={{ fontSize: '12px', color: 'var(--t1)', lineHeight: 1.4 }}>
-            <strong>Mode Pantau Eksekutif (Pimpinan RS):</strong> Anda memiliki hak pengawasan penuh terhadap struktur hak akses dan daftar pengguna RSUD Daya. Penambahan pengguna dan pengubahan matriks RBAC hanya dapat dieksekusi oleh <strong>Super Admin (Instalasi IT &amp; SIMRS)</strong>.
+            <strong>Mode Pantau:</strong> Anda dapat melihat struktur hak akses dan daftar pengguna. NIP dan nomor telepon ditampilkan sebagian demi pelindungan data pribadi. Penambahan pengguna dan pengubahan hak akses hanya dapat dilakukan oleh pengguna dengan akses <strong>Admin</strong> pada modul ini (Super Admin Instalasi IT &amp; SIMRS).
           </div>
         </div>
       )}
@@ -422,7 +280,7 @@ export default function RoleManagementScreen({
         <div className="kcard kg">
           <div className="kcard-ic"><span className="ic" style={{ color: '#10b981' }}>group</span></div>
           <div className="kcard-lbl">Pengguna Aktif</div>
-          <div className="kcard-v">{users.filter(u => u.status === 'Aktif').length} <small>User</small></div>
+          <div className="kcard-v">{users.filter(u => u.status === 'ACTIVE').length} <small>User</small></div>
           <div className="kcard-d up">Terdaftar di RSUD Daya</div>
         </div>
         <div className="kcard">
@@ -433,11 +291,22 @@ export default function RoleManagementScreen({
         </div>
         <div className="kcard">
           <div className="kcard-ic"><span className="ic" style={{ color: '#ea580c' }}>lock_clock</span></div>
-          <div className="kcard-lbl">Audit Log Akses</div>
-          <div className="kcard-v">100<small>%</small></div>
-          <div className="kcard-d up">Tercatat di Audit Trail</div>
+          <div className="kcard-lbl">Catatan Keamanan</div>
+          <div className="kcard-v">Aktif</div>
+          <div className="kcard-d up">Login &amp; perubahan akses tercatat</div>
         </div>
       </div>
+
+      {loadError && (
+        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', background: 'var(--red-s, #fee2e2)', border: '1.5px solid #fca5a5', padding: '12px 16px', borderRadius: 'var(--r10)', marginBottom: '16px', fontSize: '12.5px' }}>
+          <span className="ic s" style={{ color: '#dc2626' }}>error</span>
+          <span style={{ flex: 1 }}>Gagal memuat data: {loadError}</span>
+          <button className="btn ghost sm" onClick={load}>Coba lagi</button>
+        </div>
+      )}
+      {loading && users.length === 0 && !loadError && (
+        <div style={{ padding: '20px', color: 'var(--t3)', fontSize: '13px' }}>Memuat data…</div>
+      )}
 
       {/* SUB-TABS NAVIGATION (RESPONSIVE SCROLLABLE) */}
       <div className="tabs subtabs" style={{ display: 'flex', gap: '8px', marginBottom: '16px', borderBottom: '1.5px solid var(--line2)', paddingBottom: '8px', overflowX: 'auto', WebkitOverflowScrolling: 'touch' }}>
@@ -474,7 +343,7 @@ export default function RoleManagementScreen({
             </div>
             {!isReadOnly && (
               <div className="card-hd-r">
-                <button className="btn pri sm" onClick={() => setIsAddUserModalOpen(true)} style={{ background: '#4f30db' }}>
+                <button className="btn pri sm" onClick={openAddUser} style={{ background: '#4f30db' }}>
                   <span className="ic s">person_add</span> + Tambah User
                 </button>
               </div>
@@ -500,7 +369,7 @@ export default function RoleManagementScreen({
                     <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
                       <div style={{
                         width: '34px', height: '34px', borderRadius: '50%',
-                        background: u.avatarColor || '#4f30db', color: '#fff',
+                        background: u.badgeColor || '#4f30db', color: '#fff',
                         display: 'flex', alignItems: 'center', justifyContent: 'center',
                         fontSize: '12px', fontWeight: 700
                       }}>
@@ -513,51 +382,46 @@ export default function RoleManagementScreen({
                     </div>
                   </td>
                   <td>
-                    <span style={{ fontFamily: 'monospace', fontSize: '11.5px', color: 'var(--t2)' }}>{u.nip}</span>
+                    <span style={{ fontFamily: 'monospace', fontSize: '11.5px', color: 'var(--t2)' }}>{u.nip || '—'}</span>
                   </td>
                   <td>
-                    <span style={{ fontSize: '12px', color: 'var(--t2)' }}>{u.unit}</span>
+                    <span style={{ fontSize: '12px', color: 'var(--t2)' }}>{u.unit || '—'}</span>
                   </td>
                   <td>
-                    <span className="bdg" style={{
-                      background: u.roleId === 'direktur' ? '#ede9fe' : u.roleId === 'humas' ? '#e0f2fe' : u.roleId === 'promkes' ? '#ffedd5' : '#dcfce7',
-                      color: u.roleId === 'direktur' ? '#4f30db' : u.roleId === 'humas' ? '#0284c7' : u.roleId === 'promkes' ? '#ea580c' : '#059669',
-                      fontWeight: 700, fontSize: '11px'
-                    }}>
-                      {u.roleName}
+                    {!isReadOnly && u.id !== currentUserId ? (
+                      <select
+                        value={u.roleId}
+                        disabled={busy}
+                        onChange={(ev) => handleChangeUserRole(u, ev.target.value)}
+                        style={{ padding: '4px 8px', borderRadius: '6px', border: '1px solid var(--line2)', fontSize: '11.5px', fontWeight: 700, color: u.badgeColor, background: 'var(--srf)', maxWidth: '210px' }}>
+                        {roles.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
+                      </select>
+                    ) : (
+                      <span className="bdg" style={{ background: `${u.badgeColor}18`, color: u.badgeColor, fontWeight: 700, fontSize: '11px' }}>
+                        {u.roleName}{u.id === currentUserId ? ' (Anda)' : ''}
+                      </span>
+                    )}
+                  </td>
+                  <td>
+                    <span className={`bdg ${u.status === 'ACTIVE' ? 'g' : 'r'}`}>
+                      {u.status === 'ACTIVE' ? '✓ Aktif' : '✕ Nonaktif'}
                     </span>
-                  </td>
-                  <td>
-                    <span className={`bdg ${u.status === 'Aktif' ? 'g' : 'r'}`}>
-                      {u.status === 'Aktif' ? '✓ Aktif' : '✕ Nonaktif'}
-                    </span>
+                    {u.mustChangePassword && <div style={{ fontSize: '10.5px', color: 'var(--amber, #d97706)', marginTop: '3px' }}>Belum ganti sandi</div>}
                   </td>
                   <td style={{ fontSize: '11.5px', color: 'var(--t3)' }}>
-                    {u.lastActive}
+                    {fmtLastLogin(u.lastLoginAt)}
                   </td>
                   <td style={{ textAlign: 'right' }}>
                     <div style={{ display: 'inline-flex', gap: '6px' }}>
-                      <button
-                        className="btn ghost xs"
-                        title="Simulasikan login sebagai pengguna ini"
-                        onClick={() => {
-                          if (onSwitchRole) onSwitchRole(u.roleId);
-                          showToast(`Sekarang mensimulasikan akses sebagai ${u.name} (${u.roleName}).`);
-                        }}>
-                        <span className="ic s">switch_account</span> Uji Akses
-                      </button>
-                      {!isReadOnly && (
+                      {!isReadOnly && u.id !== currentUserId && (
                         <>
-                          <button
-                            className="btn ghost xs"
-                            title="Ubah status akun"
-                            onClick={() => handleToggleUserStatus(u.id)}>
-                            {u.status === 'Aktif' ? 'Nonaktifkan' : 'Aktifkan'}
+                          <button className="btn ghost xs" title="Buat kata sandi sementara baru" disabled={busy} onClick={() => handleResetPassword(u)}>
+                            <span className="ic s">key</span> Reset Sandi
                           </button>
-                          <button
-                            className="btn danger xs"
-                            title="Hapus user"
-                            onClick={() => handleDeleteUser(u.id, u.name)}>
+                          <button className="btn ghost xs" title="Ubah status akun" disabled={busy} onClick={() => handleToggleUserStatus(u)}>
+                            {u.status === 'ACTIVE' ? 'Nonaktifkan' : 'Aktifkan'}
+                          </button>
+                          <button className="btn danger xs" title="Hapus user" disabled={busy} onClick={() => handleDeleteUser(u)}>
                             ✕
                           </button>
                         </>
@@ -575,6 +439,14 @@ export default function RoleManagementScreen({
        * TAB 2: DAFTAR ROLE & DESKRIPSI TUGAS
        * ═════════════════════════════════════════════════════════════════════*/}
       {activeTab === 'roles' && (
+        <>
+        {!isReadOnly && (
+          <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: '12px' }}>
+            <button className="btn pri sm" onClick={handleOpenNewRole} style={{ background: '#4f30db' }}>
+              <span className="ic s">add</span> Buat Role Baru
+            </button>
+          </div>
+        )}
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
           {roles.map(role => (
             <div key={role.id} className="card" style={{ borderTop: `4px solid ${role.badgeColor}` }}>
@@ -588,14 +460,20 @@ export default function RoleManagementScreen({
                   </div>
                 </div>
                 {!isReadOnly && (
-                  <button className="btn ghost sm" onClick={() => handleOpenEditRole(role)} style={{ color: role.badgeColor, fontWeight: 700 }}>
-                    <span className="ic s">tune</span> Atur Izin
-                  </button>
+                  <div style={{ display: 'flex', gap: '4px' }}>
+                    <button className="btn ghost sm" onClick={() => handleOpenEditRole(role)} style={{ color: role.badgeColor, fontWeight: 700 }}>
+                      <span className="ic s">tune</span> {role.isSystem ? 'Lihat Izin' : 'Atur Izin'}
+                    </button>
+                    {!role.isSystem && (
+                      <button className="btn danger xs" title="Hapus role" disabled={busy} onClick={() => handleDeleteRole(role)}>✕</button>
+                    )}
+                  </div>
                 )}
               </div>
 
               <p style={{ fontSize: '12.5px', color: 'var(--t2)', lineHeight: 1.5, marginBottom: '14px' }}>
                 {role.description}
+                {role.isSystem && <span style={{ display: 'block', marginTop: '4px', fontSize: '11px', color: 'var(--t3)' }}>🔒 Role bawaan sistem: tidak dapat diubah atau dihapus.</span>}
               </p>
 
               {/* PERMISSION SUMMARY PILLS */}
@@ -626,6 +504,7 @@ export default function RoleManagementScreen({
             </div>
           ))}
         </div>
+        </>
       )}
 
       {/* ═════════════════════════════════════════════════════════════════════
@@ -723,6 +602,8 @@ export default function RoleManagementScreen({
             </div>
 
             <form onSubmit={handleAddUser} style={{ padding: '20px', display: 'flex', flexDirection: 'column', gap: '12px' }}>
+              {formError && <div style={{ background: '#fee2e2', color: '#b91c1c', padding: '8px 12px', borderRadius: '8px', fontSize: '12px', fontWeight: 600 }}>{formError}</div>}
+              <div style={{ fontSize: '11.5px', color: 'var(--t3)' }}>Sistem membuat kata sandi sementara yang tampil satu kali setelah disimpan. Pengguna wajib menggantinya saat login pertama.</div>
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
                 <div>
                   <label style={{ display: 'block', fontSize: '11.5px', fontWeight: 700, color: 'var(--t2)', marginBottom: '3px' }}>Nama Lengkap &amp; Gelar *</label>
@@ -803,7 +684,7 @@ export default function RoleManagementScreen({
 
               <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', marginTop: '8px', paddingTop: '12px', borderTop: '1px solid var(--line)' }}>
                 <button type="button" className="btn ghost" onClick={() => setIsAddUserModalOpen(false)}>Batal</button>
-                <button type="submit" className="btn pri" style={{ background: '#4f30db' }}>
+                <button type="submit" className="btn pri" disabled={busy} style={{ background: '#4f30db' }}>
                   <span className="ic s">save</span> Simpan &amp; Beri Akses
                 </button>
               </div>
@@ -842,7 +723,7 @@ export default function RoleManagementScreen({
                 <span className="ic l" style={{ color: '#4f30db' }}>tune</span>
                 <div>
                   <h3 style={{ fontSize: '15px', fontWeight: 700, color: '#4338ca' }}>
-                    Konfigurasi Izin Role: {selectedRoleForEdit.name}
+                    {selectedRoleForEdit.id ? `Konfigurasi Izin Role: ${selectedRoleForEdit.name}` : 'Buat Role Baru'}
                   </h3>
                   <div style={{ fontSize: '11px', color: '#6d28d9' }}>Pilih peran (Admin, Editor, Viewer, No Access) untuk tiap modul</div>
                 </div>
@@ -851,6 +732,32 @@ export default function RoleManagementScreen({
             </div>
 
             <form onSubmit={handleSaveRoleChanges} style={{ padding: '20px', display: 'flex', flexDirection: 'column', gap: '12px', maxHeight: '75vh', overflowY: 'auto' }}>
+              {formError && <div style={{ background: '#fee2e2', color: '#b91c1c', padding: '8px 12px', borderRadius: '8px', fontSize: '12px', fontWeight: 600 }}>{formError}</div>}
+              {selectedRoleForEdit.isSystem && (
+                <div style={{ background: 'var(--srf2)', border: '1px solid var(--line)', padding: '8px 12px', borderRadius: '8px', fontSize: '12px', color: 'var(--t2)' }}>
+                  🔒 Role bawaan sistem hanya dapat dilihat, tidak dapat diubah.
+                </div>
+              )}
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 90px', gap: '10px' }}>
+                <div>
+                  <label style={{ display: 'block', fontSize: '11.5px', fontWeight: 700, color: 'var(--t2)', marginBottom: '3px' }}>Nama Role *</label>
+                  <input type="text" required maxLength={80} disabled={selectedRoleForEdit.isSystem} value={selectedRoleForEdit.name}
+                    onChange={e => setSelectedRoleForEdit(p => ({ ...p, name: e.target.value }))}
+                    style={{ width: '100%', padding: '7px 10px', borderRadius: 'var(--r6)', border: '1px solid var(--line)', fontSize: '12.5px' }} />
+                </div>
+                <div>
+                  <label style={{ display: 'block', fontSize: '11.5px', fontWeight: 700, color: 'var(--t2)', marginBottom: '3px' }}>Warna</label>
+                  <input type="color" disabled={selectedRoleForEdit.isSystem} value={selectedRoleForEdit.badgeColor || '#4f30db'}
+                    onChange={e => setSelectedRoleForEdit(p => ({ ...p, badgeColor: e.target.value }))}
+                    style={{ width: '100%', height: '33px', border: '1px solid var(--line)', borderRadius: 'var(--r6)', background: 'var(--srf)' }} />
+                </div>
+              </div>
+              <div>
+                <label style={{ display: 'block', fontSize: '11.5px', fontWeight: 700, color: 'var(--t2)', marginBottom: '3px' }}>Deskripsi tugas</label>
+                <textarea rows={2} maxLength={400} disabled={selectedRoleForEdit.isSystem} value={selectedRoleForEdit.description || ''}
+                  onChange={e => setSelectedRoleForEdit(p => ({ ...p, description: e.target.value }))}
+                  style={{ width: '100%', padding: '7px 10px', borderRadius: 'var(--r6)', border: '1px solid var(--line)', fontSize: '12.5px', resize: 'vertical' }} />
+              </div>
               <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
                 {MODULES.map(mod => {
                   const currentLevel = selectedRoleForEdit.permissions[mod.id] || 'NO_ACCESS';
@@ -866,6 +773,7 @@ export default function RoleManagementScreen({
 
                       <select
                         value={currentLevel}
+                        disabled={selectedRoleForEdit.isSystem}
                         onChange={e => handlePermissionChange(mod.id, e.target.value)}
                         style={{
                           padding: '6px 10px', borderRadius: '6px', fontSize: '11.5px', fontWeight: 700,
@@ -885,11 +793,32 @@ export default function RoleManagementScreen({
 
               <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', marginTop: '10px', paddingTop: '12px', borderTop: '1px solid var(--line)' }}>
                 <button type="button" className="btn ghost" onClick={() => setIsEditRoleModalOpen(false)}>Batal</button>
-                <button type="submit" className="btn pri" style={{ background: '#4f30db' }}>
-                  <span className="ic s">save</span> Simpan Perubahan Izin
-                </button>
+                {!selectedRoleForEdit.isSystem && (
+                  <button type="submit" className="btn pri" disabled={busy} style={{ background: '#4f30db' }}>
+                    <span className="ic s">save</span> {selectedRoleForEdit.id ? 'Simpan Perubahan Izin' : 'Buat Role'}
+                  </button>
+                )}
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* ═════ MODAL 3: KATA SANDI SEMENTARA (TAMPIL SEKALI) ═════ */}
+      {credential && (
+        <div style={{ position: 'fixed', inset: 0, background: 'rgba(15,23,42,0.6)', backdropFilter: 'blur(4px)', zIndex: 1100, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '20px' }}>
+          <div style={{ background: 'var(--srf)', borderRadius: 'var(--r16)', width: '100%', maxWidth: '460px', boxShadow: 'var(--sh2)', border: '1px solid var(--line)', padding: '22px' }}>
+            <h3 style={{ margin: '0 0 6px', fontSize: '15px', fontWeight: 700 }}>Kata sandi sementara</h3>
+            <p style={{ fontSize: '12.5px', color: 'var(--t2)', margin: '0 0 12px', lineHeight: 1.5 }}>
+              Untuk <strong>{credential.name}</strong> ({credential.email}). Sampaikan lewat jalur yang aman. Sandi ini <strong>hanya tampil sekali</strong> dan tidak dapat dilihat lagi; pengguna wajib menggantinya saat login pertama.
+            </p>
+            <div style={{ fontFamily: 'monospace', fontSize: '17px', fontWeight: 700, letterSpacing: '.04em', background: 'var(--srf2)', border: '1px dashed var(--line2)', borderRadius: '8px', padding: '12px', textAlign: 'center', userSelect: 'all' }}>
+              {credential.temporaryPassword}
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', marginTop: '16px' }}>
+              <button className="btn ghost" onClick={copyPassword}>{copied ? '✓ Tersalin' : 'Salin'}</button>
+              <button className="btn pri" style={{ background: '#4f30db' }} onClick={() => setCredential(null)}>Sudah saya catat</button>
+            </div>
           </div>
         </div>
       )}
