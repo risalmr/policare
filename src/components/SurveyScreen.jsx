@@ -1599,7 +1599,7 @@ export default function SurveyScreen({ surveys = [], onOpenSurveyModal, onTrigge
                   Makassar, 31 Desember 2025<br />
                   <strong>Ketua Tim Survei Kepuasan Masyarakat</strong><br /><br /><br />
                   <u><strong>dr. Ratna Kusuma, M.Kes</strong></u><br />
-                  NIP. 19780512 200501 2 004
+                  NIP. ******** ****** * 004
                 </div>
               </div>
             </div>
@@ -1868,7 +1868,7 @@ export default function SurveyScreen({ surveys = [], onOpenSurveyModal, onTrigge
                     Makassar, 31 Desember 2025<br />
                     <strong>Direktur RSUD Daya Kota Makassar</strong><br /><br /><br /><br />
                     <u><strong>dr. H. Ahmad Asy’ari, Sp.OG, M.Kes</strong></u><br />
-                    NIP. 19740315 200212 1 003
+                    NIP. ******** ****** * 003
                   </div>
                 </div>
               </div>

@@ -219,7 +219,7 @@ export default function ProcurementScreen({ active }) {
     },
     kapus: {
       nama: 'drg. Weri L.P. Saroengoe',
-      nip: '196905172006042009',
+      nip: '***************009',
       jabatan: 'Pemimpin BLUD',
       role: 'Pemimpin BLUD Selaku Pejabat Pembuat Komitmen / Kuasa Pengguna Anggaran',
       alamat: 'Jl. Kesejahteraan Timur 1 BTP Blok B Makassar',
@@ -227,17 +227,17 @@ export default function ProcurementScreen({ active }) {
     },
     bendahara: {
       nama: 'Sri Sartika. S.Gz',
-      nip: '19940926 202203 2 009',
+      nip: '******** ****** * 009',
       jabatan: 'Bendahara Pengeluaran BLUD',
     },
     petugasBarang: {
       nama: 'Muhammad Aris, S.Kom',
-      nip: '19900315 201503 1 008',
+      nip: '******** ****** * 008',
       jabatan: 'Pengurus / Petugas Barang BLUD',
     },
     pptk: {
       nama: 'H. Sudirman, SKM, M.Adm.Kes',
-      nip: '19801104 200604 1 009',
+      nip: '******** ****** * 009',
       jabatan: 'Pejabat Pelaksana Teknis Kegiatan (PPTK)',
     },
     signers: [
@@ -246,7 +246,7 @@ export default function ProcurementScreen({ active }) {
         roleKey: 'kapus',
         title: 'DATA PEMIMPIN BLUD / PPK / KPA',
         nama: 'drg. Weri L.P. Saroengoe',
-        nip: '196905172006042009',
+        nip: '***************009',
         jabatan: 'Pemimpin BLUD Selaku Pejabat Pembuat Komitmen',
         color: '#3b82f6',
         icon: 'person',
@@ -267,7 +267,7 @@ export default function ProcurementScreen({ active }) {
         roleKey: 'pptk',
         title: 'DATA PPTK (Pejabat Pelaksana Teknis)',
         nama: 'H. Sudirman, SKM, M.Adm.Kes',
-        nip: '19801104 200604 1 009',
+        nip: '******** ****** * 009',
         jabatan: 'Pejabat Pelaksana Teknis Kegiatan (PPTK)',
         color: '#8b5cf6',
         icon: 'assignment_ind',
@@ -288,7 +288,7 @@ export default function ProcurementScreen({ active }) {
         roleKey: 'bendahara',
         title: 'DATA BENDAHARA PENGELUARAN',
         nama: 'Sri Sartika. S.Gz',
-        nip: '19940926 202203 2 009',
+        nip: '******** ****** * 009',
         jabatan: 'Bendahara Pengeluaran BLUD',
         color: '#10b981',
         icon: 'payments',
@@ -309,7 +309,7 @@ export default function ProcurementScreen({ active }) {
         roleKey: 'petugasBarang',
         title: 'DATA PETUGAS / PENGURUS BARANG',
         nama: 'Muhammad Aris, S.Kom',
-        nip: '19900315 201503 1 008',
+        nip: '******** ****** * 008',
         jabatan: 'Pengurus / Petugas Barang BLUD',
         color: '#f59e0b',
         icon: 'inventory',
@@ -4009,7 +4009,7 @@ export default function ProcurementScreen({ active }) {
                   <div style={{ fontSize: 11, fontWeight: 800, marginTop: 2 }}>Pemimpin Badan Layanan Umum Daerah</div>
                   <div style={{ height: 50 }}></div>
                   <div style={{ fontSize: 11.5, fontWeight: 900, textDecoration: 'underline' }}>drg. Weri L.P. Saroengoe</div>
-                  <div style={{ fontSize: 10, color: '#555' }}>NIP. 19690517 200604 2 009</div>
+                  <div style={{ fontSize: 10, color: '#555' }}>NIP. ******** ****** * 009</div>
                 </div>
               </div>
             </div>
@@ -6192,7 +6192,7 @@ export default function ProcurementScreen({ active }) {
                 <div>
                   <label style={lblSm}>NIP Pejabat</label>
                   <input
-                    placeholder="19750101 200003 1 002"
+                    placeholder="NIP 18 digit"
                     value={newRoleForm.nip}
                     onChange={(e) => setNewRoleForm({ ...newRoleForm, nip: e.target.value })}
                     style={inpSm}

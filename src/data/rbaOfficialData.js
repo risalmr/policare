@@ -11,7 +11,7 @@ export const INITIAL_RBA_OFFICIAL_DATA = {
     diterbitkanOleh: 'Walikota Makassar',
     statusBpkad: 'DISAHKAN & APPROVED',
     pimpinan: 'drg. Weri L.P. Saroengoe',
-    nipPimpinan: '19690517 200604 2 009',
+    nipPimpinan: '******** ****** * 009',
     jabatanPimpinan: 'Pemimpin Badan Layanan Umum Daerah',
     kotaTanggalTtd: 'Makassar, 02 Januari 2026',
   },
