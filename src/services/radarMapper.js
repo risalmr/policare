@@ -35,8 +35,34 @@ export const STATUS_UI = {
 };
 
 export const DELIVERY_UI = {
-  QUEUED: 'Menunggu pengiriman', SENDING: 'Sedang dikirim', SENT: 'Terkirim', FAILED: 'Gagal terkirim',
+  QUEUED: 'Menunggu pengiriman', SENDING: 'Sedang dikirim', SENT: 'Diserahkan ke WhatsApp', DELIVERED: 'Sampai di pasien', FAILED: 'Gagal terkirim',
 };
+
+/**
+ * Tab kanal di Suara Pasien. `soon` = belum tersambung: tab tampil tetapi tidak bisa dibuka.
+ * Hapus `soon` setelah sinkronisasinya jadi (Google: T04).
+ */
+export const CHANNEL_TABS = [
+  { id: 'Semua', label: 'Semua' },
+  { id: 'PHONE', label: 'Telepon CS', icon: 'call' },
+  { id: 'FACE_TO_FACE', label: 'Tatap Muka', icon: 'person' },
+  { id: 'SUGGESTION_BOX', label: 'Kotak Saran', icon: 'mail' },
+  { id: 'WHATSAPP', label: 'WhatsApp', icon: 'chat' },
+  { id: 'MOBILE_APP', label: 'Aplikasi', soon: 'Aplikasi pasien belum tersambung ke Policare' },
+  { id: 'GOOGLE_REVIEWS', label: 'Google', soon: 'Google Business Profile belum tersambung ke Policare' },
+];
+
+/** Kanal yang bisa dibalas dari Policare (sama dengan REPLY_CHANNELS di backend). Google menyusul. */
+export const REPLY_CHANNELS = ['WHATSAPP'];
+
+/** Penjelasan untuk kanal yang tidak bisa dibalas dari sini. */
+export const NO_REPLY_REASON = {
+  PHONE: 'Keluhan ini masuk lewat telepon. Hubungi pelapor lewat telepon, lalu catat hasilnya di bawah.',
+  FACE_TO_FACE: 'Keluhan ini disampaikan langsung. Tanggapi secara langsung atau lewat telepon, lalu catat hasilnya di bawah.',
+  SUGGESTION_BOX: 'Keluhan ini dari kotak saran, jadi tidak ada percakapan yang bisa dibalas. Catat tindak lanjutnya di bawah.',
+  GOOGLE_REVIEWS: 'Google belum tersambung. Balas ulasan lewat Google Business Profile, lalu catat hasilnya di bawah.',
+};
+export const NO_REPLY_DEFAULT = 'Kanal ini tidak bisa dibalas dari Policare. Catat tindak lanjutnya di bawah.';
 
 /** Pilihan "Saluran Penerimaan" di formulir -> kode ChannelType backend. */
 export function channelCodeFromForm(label = '') {
@@ -114,6 +140,7 @@ export function toPatientCard(row, master) {
     statusCode: row.status,
     body: row.content,
     aiReplyDraft: buildReplyDraft(category, department),
+    resolutionNote: row.resolutionNote || '',
     replies: [],
   };
 }

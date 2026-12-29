@@ -149,10 +149,23 @@ export const radarApi = {
   updateTask: (id, payload) => request('PATCH', `/tasks/${id}`, { body: payload }),
   updateTaskStatus: (id, payload) => request('PATCH', `/tasks/${id}/status`, { body: payload }),
 
+  // ── Kotak masuk WhatsApp (butuh hak ubah di Radar) ──
+  /** view: 'new' | 'handled'. meta: { summary: { unhandled }, connected, simulation }. */
+  whatsappConversations: (filter = {}) => request('GET', `/whatsapp/conversations?${new URLSearchParams(filter)}`),
+  whatsappConversation: (id) => request('GET', `/whatsapp/conversations/${id}`),
+  /** Jadikan pesan terpilih satu keluhan. Hasil: { feedbackId }. */
+  whatsappConvert: (id, payload, key) => request('POST', `/whatsapp/conversations/${id}/feedback`, { body: payload, idempotencyKey: key }),
+  /** status: 'DISMISSED' (bukan keluhan) | 'NEW' (kembalikan). */
+  whatsappMark: (id, payload) => request('PATCH', `/whatsapp/conversations/${id}/messages`, { body: payload }),
+  /** Buat satu chat contoh. Ditolak server di produksi. */
+  whatsappSimulate: () => request('POST', '/whatsapp/simulate'),
+
   // ── Tulis ──────────────────────────────────────────────────────────────────
   createManual: (payload, key) => request('POST', '/feedbacks/manual', { body: payload, idempotencyKey: key }),
   createStaffVoice: (payload, key) => request('POST', '/feedbacks/internal-voice', { body: payload, idempotencyKey: key }),
   reply: (id, payload) => request('POST', `/feedbacks/${id}/replies`, { body: payload }),
+  /** status: 'RESOLVED' dll. resolutionNote: catatan penyelesaian (maks. 2000 karakter). */
+  updateStatus: (id, payload) => request('PATCH', `/feedbacks/${id}/status`, { body: payload }),
   retryReply: (id, replyId) => request('POST', `/feedbacks/${id}/replies/${replyId}/retry`),
   escalate: (id, payload) => request('POST', `/feedbacks/${id}/escalations`, { body: payload }),
   crisis: (id) => request('POST', `/feedbacks/${id}/crisis`),

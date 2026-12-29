@@ -3,11 +3,12 @@ import { PiiMasker, SecuritySession } from '../utils/security';
 import ImportModal from './ImportModal';
 import { CorrelationBulkBar, CorrelationReportModal, StrengthBadge, openCorrelationReport, toReportTheme } from './CorrelationReport';
 import { SourceTasks, TaskFormModal, TaskPanel } from './TaskPanel';
+import WhatsappInbox from './WhatsappInbox';
 import { radarApi, newIdempotencyKey, isUncertainFailure } from '../services/radarApi';
 import {
   SENTIMENT_API, SENTIMENT_STYLE, URGENCY_API, DELIVERY_UI, CRISIS_DEPT_NAME, QUALITY_COMMITTEE_DEPT_NAME,
   PATIENT_CATEGORY_NAMES, STAFF_CATEGORY_NAMES, channelCodeFromForm, findIdByName, formatTime,
-  toPatientCard, toStaffCard,
+  toPatientCard, toStaffCard, CHANNEL_TABS, REPLY_CHANNELS, NO_REPLY_REASON, NO_REPLY_DEFAULT,
 } from '../services/radarMapper';
 
 /* ─────────────────────────────────────────────────────────────────────────────
@@ -15,7 +16,7 @@ import {
  *
  *  Arsitektur Pemisahan Suara:
  *  1. Suara Pasien (Voice of Customer / VOC):
- *     - Kanal: WhatsApp CS, Telepon, Tatap Muka, Kotak Saran, Policare App, Google Reviews.
+ *     - Kanal: WhatsApp CS, Telepon, Tatap Muka, Kotak Saran. (Aplikasi dan Google menyusul.)
  *     - Mengukur sentimen pasien, skor SKM Permenpan-RB & NPS resmi rumah sakit.
  *  2. Suara Tim Medis & Staf Internal (Voice of Employee / VOE):
  *     - Kanal: Masukan Dokter DPJP, Bidan VK, Perawat, Farmasi, Admisi, Analis Lab.
@@ -435,7 +436,7 @@ export default function RadarScreen({
   onOpenHistory
 }) {
   const isReadOnly = accessLevel === 'VIEWER';
-  const [activeSubTab, setActiveSubTab] = useState('patient'); // 'patient' | 'staff' | 'matrix' | 'tasks' | 'analytics'
+  const [activeSubTab, setActiveSubTab] = useState('patient'); // 'patient' | 'whatsapp' | 'staff' | 'matrix' | 'tasks' | 'analytics'
 
   // Patient Voice Filters
   const [patientChannelFilter, setPatientChannelFilter] = useState('Semua');
@@ -513,6 +514,14 @@ export default function RadarScreen({
   // ── TUGAS TINDAK LANJUT ─────────────────────────────────────────────────────
   const [taskForm, setTaskForm] = useState(null);   // null | { source, defaults } (baru) | { task } (ubah)
   const [taskVersion, setTaskVersion] = useState(0); // naik setiap tugas dibuat/diubah: semua daftar tugas dimuat ulang
+
+  // ── KOTAK MASUK WHATSAPP ────────────────────────────────────────────────────
+  const [waUnhandled, setWaUnhandled] = useState(0); // jumlah chat yang perlu ditangani, untuk lencana tab
+  useEffect(() => {
+    if (!active || isReadOnly) return;
+    // Hanya mengisi lencana; bila gagal, pesan galatnya tampil saat tab kotak masuk dibuka.
+    radarApi.whatsappConversations({ pageSize: 1 }).then((r) => setWaUnhandled(r.meta.summary.unhandled)).catch(() => {});
+  }, [active, isReadOnly]);
 
   const showToast = (msg) => {
     setToastMessage(msg);
@@ -818,19 +827,39 @@ export default function RadarScreen({
     try {
       const res = await radarApi.reply(selectedPatient.id, {
         sentText: text,
-        channel: selectedPatient.channelCode || 'WHATSAPP',
-        resolveOnSent: true,
+        channel: selectedPatient.channelCode,
       });
       await refreshItem(selectedPatient.id, 'patient');
       const st = res.data.deliveryStatus;
       showToast(
-        st === 'SENT' ? `📲 Tanggapan terkirim ke ${showName(selectedPatient.name)}.`
-        : st === 'FAILED' ? '⚠️ Pengiriman gagal. Balasan tersimpan; gunakan "Coba Kirim Ulang".'
+        st === 'SENT' ? '📲 Balasan diterima WhatsApp untuk diteruskan ke pasien.'
+        : st === 'FAILED' ? `⚠️ Gagal terkirim. ${res.data.failureReason || 'Balasan tersimpan.'}`
         : '📝 Balasan tersimpan dan menunggu pengiriman. Pasien BELUM menerima pesan (penyedia WhatsApp belum terpasang).'
       );
-      onLogActivity?.({ type: 'patient_voice', module: 'Voice & Feedback', sourceTab: 'radar', title: `Balasan Keluhan (${st === 'SENT' ? 'terkirim' : st === 'FAILED' ? 'gagal dikirim' : 'menunggu pengiriman'})`, description: `Balasan untuk keluhan ${selectedPatient.category} di ${selectedPatient.department}.`, target: PiiMasker.maskName(selectedPatient.name), channel: selectedPatient.channel });
+      onLogActivity?.({ type: 'patient_voice', module: 'Voice & Feedback', sourceTab: 'radar', title: `Balasan Keluhan (${st === 'SENT' ? 'diserahkan ke WhatsApp' : st === 'FAILED' ? 'gagal dikirim' : 'menunggu pengiriman'})`, description: `Balasan untuk keluhan ${selectedPatient.category} di ${selectedPatient.department}.`, target: PiiMasker.maskName(selectedPatient.name), channel: selectedPatient.channel });
     } catch (err) {
       showError(err, 'Balasan gagal');
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  // Catat penyelesaian: berlaku untuk semua kanal, termasuk yang ditanggapi di luar Policare (telepon, tatap muka).
+  const handleResolve = async () => {
+    if (isReadOnly || busy || !selectedPatient) return;
+    const note = document.getElementById('patient-resolution-input')?.value?.trim();
+    if (!note) {
+      showToast('⚠️ Tulis dulu apa yang sudah dilakukan.');
+      return;
+    }
+    setBusy('resolve');
+    try {
+      await radarApi.updateStatus(selectedPatient.id, { status: 'RESOLVED', resolutionNote: note });
+      await refreshItem(selectedPatient.id, 'patient');
+      showToast('✅ Keluhan ditandai selesai.');
+      onLogActivity?.({ type: 'patient_voice', module: 'Voice & Feedback', sourceTab: 'radar', title: 'Keluhan Diselesaikan', description: `Keluhan ${selectedPatient.category} di ${selectedPatient.department} ditandai selesai.`, target: PiiMasker.maskName(selectedPatient.name), channel: selectedPatient.channel });
+    } catch (err) {
+      showError(err, 'Gagal menandai selesai');
     } finally {
       setBusy(null);
     }
@@ -842,7 +871,7 @@ export default function RadarScreen({
     try {
       const res = await radarApi.retryReply(selectedPatient.id, replyId);
       await refreshItem(selectedPatient.id, 'patient');
-      showToast(res.data.deliveryStatus === 'SENT' ? '📲 Balasan terkirim.' : '⚠️ Balasan belum terkirim.');
+      showToast(res.data.deliveryStatus === 'SENT' ? '📲 Balasan diterima WhatsApp untuk diteruskan ke pasien.' : `⚠️ Balasan belum terkirim. ${res.data.failureReason || ''}`);
     } catch (err) {
       showError(err, 'Kirim ulang gagal');
     } finally {
@@ -930,13 +959,7 @@ export default function RadarScreen({
 
   // Filtered Patient Feedbacks
   const filteredPatients = patientFeedbacks.filter(feed => {
-    if (patientChannelFilter === 'Telepon CS' && !feed.channel.includes('Telepon')) return false;
-    if (patientChannelFilter === 'Tatap Muka' && !feed.channel.includes('Tatap Muka') && !feed.channel.includes('Front Desk')) return false;
-    if (patientChannelFilter === 'Kotak Saran' && !feed.channel.includes('Kotak Saran')) return false;
-    if (patientChannelFilter === 'WhatsApp' && !feed.channel.includes('WA') && !feed.channel.includes('WhatsApp')) return false;
-    if (patientChannelFilter === 'Aplikasi' && !feed.channel.includes('Aplikasi') && !feed.channel.includes('Policare App')) return false;
-    if (patientChannelFilter === 'Google' && !feed.channel.includes('Google')) return false;
-
+    if (patientChannelFilter !== 'Semua' && feed.channelCode !== patientChannelFilter) return false;
     if (patientSentimentFilter !== 'Semua' && feed.sentiment !== patientSentimentFilter) return false;
     return true;
   });
@@ -1100,7 +1123,7 @@ export default function RadarScreen({
         gap: '10px'
       }}>
         {/* SUB-TABS SELECTOR */}
-        <div className="tabs" style={{ margin: 0, maxWidth: '100%', overflowX: 'auto' }}>
+        <div className="tabs" style={{ margin: 0, maxWidth: '100%', flexWrap: 'wrap' }}>
           <button
             className={`tab ${activeSubTab === 'patient' ? 'on' : ''}`}
             onClick={() => setActiveSubTab('patient')}
@@ -1118,6 +1141,20 @@ export default function RadarScreen({
               {patientFeedbacks.length}
             </span>
           </button>
+
+          {!isReadOnly && (
+            <button
+              className={`tab ${activeSubTab === 'whatsapp' ? 'on' : ''}`}
+              onClick={() => setActiveSubTab('whatsapp')}
+              style={{ fontWeight: 700, fontSize: '13px', padding: '6px 14px' }}>
+              <span className="ic s">chat</span> Kotak Masuk WhatsApp
+              {waUnhandled > 0 && (
+                <span style={{ background: 'var(--red)', color: '#fff', padding: '1px 7px', borderRadius: 'var(--rf)', fontSize: '11px', fontWeight: 700, marginLeft: '4px' }}>
+                  {waUnhandled}
+                </span>
+              )}
+            </button>
+          )}
 
           <button
             className={`tab ${activeSubTab === 'staff' ? 'on' : ''}`}
@@ -1173,7 +1210,7 @@ export default function RadarScreen({
                 <button
                   className="btn pri sm"
                   onClick={() => setIsManualPatientModalOpen(true)}
-                  title="Catat feedback dari telepon, tatap muka, atau kotak saran">
+                  title="Catat suara pasien dari telepon, tatap muka, kotak saran, atau WhatsApp">
                   <span className="ic s">add_call</span> + Catat Suara Pasien
                 </button>
               </>
@@ -1213,7 +1250,7 @@ export default function RadarScreen({
             <div className="card-hd">
               <div className="card-hd-l">
                 <div className="card-title">Kanal Suara Pasien (Voice of Customer)</div>
-                <div className="card-sub">Ulasan murni dari pasien via WhatsApp, Telepon CS, Tatap Muka, Kotak Saran, App &amp; Google Reviews.</div>
+                <div className="card-sub">Suara pasien dari Telepon CS, Tatap Muka, Kotak Saran, dan WhatsApp. Aplikasi &amp; Google menyusul.</div>
               </div>
               <div className="card-hd-r">
                 <span className={`bdg ${loadState === 'ready' ? 'g' : loadState === 'error' ? 'r' : 'a'}`}>
@@ -1228,16 +1265,17 @@ export default function RadarScreen({
 
             {/* CHANNEL FILTERS */}
             <div className="tabs" style={{ flexWrap: 'wrap', gap: '4px', marginBottom: '10px' }}>
-              {['Semua', 'Telepon CS', 'Tatap Muka', 'Kotak Saran', 'WhatsApp', 'Aplikasi', 'Google'].map(ch => (
+              {CHANNEL_TABS.map((ch) => (
                 <button
-                  key={ch}
-                  className={`tab ${patientChannelFilter === ch ? 'on' : ''}`}
-                  onClick={() => setPatientChannelFilter(ch)}
-                  style={{ fontSize: '11.5px', padding: '4px 10px' }}>
-                  {ch === 'Telepon CS' && <span className="ic s" style={{ fontSize: '13px' }}>call</span>}
-                  {ch === 'Tatap Muka' && <span className="ic s" style={{ fontSize: '13px' }}>person</span>}
-                  {ch === 'Kotak Saran' && <span className="ic s" style={{ fontSize: '13px' }}>mail</span>}
-                  {ch}
+                  key={ch.id}
+                  type="button"
+                  className={`tab ${patientChannelFilter === ch.id ? 'on' : ''}`}
+                  disabled={!!ch.soon}
+                  title={ch.soon}
+                  onClick={() => setPatientChannelFilter(ch.id)}
+                  style={{ fontSize: '11.5px', padding: '4px 10px', ...(ch.soon ? { opacity: 0.55, cursor: 'not-allowed' } : {}) }}>
+                  {ch.icon && <span className="ic s" style={{ fontSize: '13px' }}>{ch.icon}</span>}
+                  {ch.label}{ch.soon && ' · Segera'}
                 </button>
               ))}
             </div>
@@ -1345,32 +1383,68 @@ export default function RadarScreen({
                   </div>
                 </div>
 
-                {/* AI RESPONSE DRAFT */}
-                <div style={{ background: 'var(--blue-s)', border: '1px solid var(--blue-m)', borderRadius: 'var(--r8)', padding: '12px', marginBottom: '14px' }}>
-                  <div style={{ fontSize: '12px', fontWeight: 700, color: 'var(--blue)', marginBottom: '4px', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                    <span className="ic s">auto_awesome</span> Draf Balasan Humas (Templat)
+                {/* BALASAN: hanya untuk kanal yang memang bisa dibalas dari sini */}
+                {REPLY_CHANNELS.includes(selectedPatient.channelCode) ? (
+                  selectedPatient.statusCode !== 'CLOSED' && (
+                    <div data-testid="reply-box" style={{ background: 'var(--blue-s)', border: '1px solid var(--blue-m)', borderRadius: 'var(--r8)', padding: '12px', marginBottom: '14px' }}>
+                      <div style={{ fontSize: '12px', fontWeight: 700, color: 'var(--blue)', marginBottom: '4px', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                        <span className="ic s">chat</span> Balasan WhatsApp (Templat)
+                      </div>
+                      <textarea
+                        id="patient-reply-input"
+                        key={selectedPatient.id}
+                        aria-label="Isi balasan WhatsApp"
+                        defaultValue={selectedPatient.aiReplyDraft}
+                        rows="3"
+                        disabled={isReadOnly}
+                        style={{ width: '100%', padding: '8px', borderRadius: 'var(--r6)', border: '1px solid var(--blue-m)', fontSize: '12px', background: isReadOnly ? 'var(--srf2)' : '#fff', cursor: isReadOnly ? 'not-allowed' : 'text' }}
+                      />
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '10px', marginTop: '6px' }}>
+                        <span style={{ fontSize: '11px', color: 'var(--t2)' }}>
+                          {isReadOnly ? '👁️ Mode Pantau: balasan dinonaktifkan' : details[selectedPatient.id]?.replyDelivery ? 'Dikirim ke WhatsApp pasien. Hanya bisa dalam 24 jam sejak pesan terakhir pasien.' : 'WhatsApp belum tersambung: balasan hanya disimpan, belum terkirim ke pasien.'}
+                        </span>
+                        <button
+                          className="btn pri sm"
+                          disabled={isReadOnly || busy === 'reply'}
+                          onClick={handleSendReply}
+                          style={{ flexShrink: 0, opacity: isReadOnly ? 0.6 : 1, cursor: isReadOnly ? 'not-allowed' : 'pointer' }}>
+                          <span className="ic s">{details[selectedPatient.id]?.replyDelivery ? 'send' : 'save'}</span> {details[selectedPatient.id]?.replyDelivery ? 'Kirim Balasan' : 'Simpan Balasan'}
+                        </button>
+                      </div>
+                    </div>
+                  )
+                ) : !['RESOLVED', 'CLOSED'].includes(selectedPatient.statusCode) && (
+                  <div data-testid="no-reply" style={{ background: 'var(--srf2)', border: '1px solid var(--line)', borderRadius: 'var(--r8)', padding: '10px 12px', marginBottom: '14px', fontSize: '12px', color: 'var(--t2)' }}>
+                    {NO_REPLY_REASON[selectedPatient.channelCode] || NO_REPLY_DEFAULT}
                   </div>
-                  <textarea
-                    id="patient-reply-input"
-                    key={selectedPatient.id}
-                    defaultValue={selectedPatient.aiReplyDraft}
-                    rows="3"
-                    disabled={isReadOnly}
-                    style={{ width: '100%', padding: '8px', borderRadius: 'var(--r6)', border: '1px solid var(--blue-m)', fontSize: '12px', background: isReadOnly ? 'var(--srf2)' : '#fff', cursor: isReadOnly ? 'not-allowed' : 'text' }}
-                  />
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '6px' }}>
-                    {isReadOnly ? (
-                      <span style={{ fontSize: '11px', color: '#059669', fontWeight: 600 }}>👁️ Mode Pantau: Pengiriman respon dinonaktifkan</span>
-                    ) : <span />}
-                    <button
-                      className="btn pri sm"
-                      disabled={isReadOnly || busy === 'reply'}
-                      onClick={handleSendReply}
-                      style={{ opacity: isReadOnly ? 0.6 : 1, cursor: isReadOnly ? 'not-allowed' : 'pointer' }}>
-                      <span className="ic s">send</span> Kirim Respon ke Pasien
-                    </button>
+                )}
+
+                {/* PENYELESAIAN: semua kanal */}
+                {['RESOLVED', 'CLOSED'].includes(selectedPatient.statusCode) ? (
+                  <div data-testid="resolution-note" style={{ background: 'var(--srf2)', border: '1px solid var(--line)', borderRadius: 'var(--r8)', padding: '10px 12px', marginBottom: '14px', fontSize: '12px', color: 'var(--t1)' }}>
+                    <strong>{selectedPatient.status}.</strong> {selectedPatient.resolutionNote || 'Tidak ada catatan penyelesaian.'}
                   </div>
-                </div>
+                ) : (
+                  <div data-testid="resolve-box" style={{ border: '1px solid var(--line)', borderRadius: 'var(--r8)', padding: '12px', marginBottom: '14px' }}>
+                    <label htmlFor="patient-resolution-input" style={{ display: 'block', fontSize: '12px', fontWeight: 700, color: 'var(--t1)', marginBottom: '4px' }}>
+                      Catat Penyelesaian
+                    </label>
+                    <textarea
+                      id="patient-resolution-input"
+                      key={selectedPatient.id}
+                      rows="2"
+                      maxLength={2000}
+                      disabled={isReadOnly}
+                      placeholder="Contoh: Sudah ditelepon, pasien menerima penjelasan. Jangan tulis data medis."
+                      style={{ width: '100%', padding: '8px', borderRadius: 'var(--r6)', border: '1px solid var(--line2)', fontSize: '12px', background: isReadOnly ? 'var(--srf2)' : '#fff' }}
+                    />
+                    <div style={{ textAlign: 'right', marginTop: '6px' }}>
+                      <button className="btn ghost sm" disabled={isReadOnly || busy === 'resolve'} onClick={handleResolve}>
+                        <span className="ic s">check_circle</span> Tandai Selesai
+                      </button>
+                    </div>
+                  </div>
+                )}
 
                 {/* RIWAYAT BALASAN (status pengiriman dari server) */}
                 {details[selectedPatient.id]?.replies?.length > 0 && (
@@ -1382,16 +1456,17 @@ export default function RadarScreen({
                       <div key={r.id} style={{ border: '1px solid var(--line)', borderRadius: 'var(--r8)', padding: '8px 10px', marginBottom: '6px', fontSize: '12px' }}>
                         <div style={{ color: 'var(--t1)' }}>"{r.sentText}"</div>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginTop: '4px', flexWrap: 'wrap' }}>
-                          <span className={`bdg ${r.deliveryStatus === 'SENT' ? 'g' : r.deliveryStatus === 'FAILED' ? 'r' : 'a'}`} style={{ fontSize: '10.5px' }}>
+                          <span className={`bdg ${r.deliveryStatus === 'DELIVERED' ? 'g' : r.deliveryStatus === 'SENT' ? 'b' : r.deliveryStatus === 'FAILED' ? 'r' : 'a'}`} style={{ fontSize: '10.5px' }}>
                             {DELIVERY_UI[r.deliveryStatus] || r.deliveryStatus}
                           </span>
                           <span style={{ fontSize: '11px', color: 'var(--t3)' }}>{r.actorName} · {formatTime(r.createdAt)}</span>
-                          {r.deliveryStatus === 'FAILED' && !isReadOnly && (
+                          {(r.deliveryStatus === 'FAILED' || (r.deliveryStatus === 'QUEUED' && details[selectedPatient.id].replyDelivery)) && !isReadOnly && (
                             <button type="button" className="btn ghost xs" disabled={busy === 'retry'} onClick={() => handleRetryReply(r.id)}>
-                              Coba Kirim Ulang
+                              {r.deliveryStatus === 'FAILED' ? 'Coba Kirim Ulang' : 'Kirim Sekarang'}
                             </button>
                           )}
                         </div>
+                        {r.failureReason && <div style={{ marginTop: '4px', fontSize: '11.5px', color: '#b91c1c' }}>{r.failureReason}</div>}
                       </div>
                     ))}
                   </div>
@@ -1632,6 +1707,15 @@ export default function RadarScreen({
         />
       )}
 
+      {/* ── TAB: KOTAK MASUK WHATSAPP ── */}
+      {activeSubTab === 'whatsapp' && !isReadOnly && active && (
+        <WhatsappInbox
+          departments={departmentOptions} categories={patientCategoryOptions} showName={showName} showPhone={showPhone}
+          onToast={showToast} onUnhandled={setWaUnhandled} onConverted={reload}
+          onOpenFeedback={(id) => handleOpenEvidence('patient', id)}
+        />
+      )}
+
       {/* ── TAB: TUGAS TINDAK LANJUT ── */}
       {activeSubTab === 'tasks' && (
         <TaskPanel
@@ -1681,7 +1765,7 @@ export default function RadarScreen({
                 <span className="ic l" style={{ color: 'var(--blue)' }}>add_call</span>
                 <div>
                   <h3 style={{ fontSize: '15px', fontWeight: 700, color: 'var(--blue)' }}>Input Suara Pasien Manual</h3>
-                  <div style={{ fontSize: '11.5px', color: 'var(--t2)' }}>Untuk data offline (telepon CS, tatap muka front desk, kotak saran)</div>
+                  <div style={{ fontSize: '11.5px', color: 'var(--t2)' }}>Untuk data offline (telepon CS, tatap muka front desk, kotak saran, WhatsApp CS)</div>
                 </div>
               </div>
               <button className="btn ghost xs ico" onClick={() => setIsManualPatientModalOpen(false)}>✕</button>
