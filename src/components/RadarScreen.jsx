@@ -426,6 +426,20 @@ function AnalyticsPanel({ data, state, error, days, onDays }) {
   );
 }
 
+// Urutan mengikuti alur kerja: suara masuk (kiri), lalu tindak lanjut dan analisis (kanan, setelah garis pemisah).
+const NAV_TABS = [
+  { id: 'patient', label: 'Suara Pasien', icon: 'people', hint: 'Keluhan dan masukan dari pasien (VOC).' },
+  { id: 'staff', label: 'Suara Staf', icon: 'badge', hint: 'Masukan dari tenaga medis dan staf (VOE).' },
+  { id: 'whatsapp', label: 'WhatsApp', icon: 'chat', hint: 'Chat masuk yang perlu dipilah sebelum menjadi keluhan.', editorOnly: true },
+  { id: 'matrix', label: 'Korelasi 360°', icon: 'hub', hint: 'Keluhan pasien yang berkaitan dengan masukan staf.', startsGroup: true },
+  { id: 'tasks', label: 'Tugas', icon: 'task_alt', hint: 'Tindak lanjut yang sedang berjalan di tiap unit.' },
+  { id: 'analytics', label: 'Analisis', icon: 'insights', hint: 'Ringkasan angka dan sentimen.' },
+];
+const NAV_ACTIONS = {
+  patient: { domain: 'VOC', create: 'Catat Suara Pasien' },
+  staff: { domain: 'VOE', create: 'Tulis Masukan Staf' },
+};
+
 export default function RadarScreen({
   onTriggerCrisis,
   active,
@@ -517,6 +531,7 @@ export default function RadarScreen({
 
   // ── KOTAK MASUK WHATSAPP ────────────────────────────────────────────────────
   const [waUnhandled, setWaUnhandled] = useState(0); // jumlah chat yang perlu ditangani, untuk lencana tab
+  const navCounts = { patient: patientFeedbacks.length, staff: staffFeedbacks.length, whatsapp: waUnhandled };
   useEffect(() => {
     if (!active || isReadOnly) return;
     // Hanya mengisi lencana; bila gagal, pesan galatnya tampil saat tab kotak masuk dibuka.
@@ -903,29 +918,8 @@ export default function RadarScreen({
       try {
         const crisis = await radarApi.crisis(feed.id);
         crisisNote = ' Insiden krisis dicatat.';
-        // Layar Crisis Management masih memakai data lokal; kirim hanya bila belum pernah dikirim.
-        if (!hadCrisis && onTriggerCrisis) {
-          onTriggerCrisis({
-            id: `cr-radar-${feed.id}`,
-            radarCrisisId: crisis.data.id,
-            title: `Eskalasi Keluhan: ${showName(feed.name)} (${feed.category})`,
-            sourceType: 'RADAR',
-            sourceName: `📡 Radar Layanan Pasien (${feed.channel})`,
-            reporter: `${showName(feed.name)} (${metaOf(feed)})`,
-            department: feed.department || feed.category,
-            severity: 'Kritis',
-            timeReceived: 'Baru saja',
-            status: 'Open',
-            body: feed.body,
-            riskImpact: 'Keluhan dieskalasikan ke Crisis Center',
-            aiRecommendation: {
-              riskAnalysis: 'Memerlukan koordinasi Humas dan DPJP.',
-              actionPlan: `1. Hubungi pasien di nomor ${showPhone(feed.phone)}.\n2. Verifikasi tindak lanjut bagian ${feed.department}.\n3. Siapkan draf klarifikasi.`,
-              pressRelease: feed.aiReplyDraft,
-              compensation: 'Voucher Layanan RS'
-            }
-          });
-        }
+        // Buka krisisnya hanya saat baru dibuat, bukan setiap kali keluhan yang sama dieskalasi lagi.
+        if (!hadCrisis) onTriggerCrisis?.(crisis.data.id);
       } catch (err) {
         crisisNote = ` Insiden krisis TIDAK dibuat (${err.message}).`;
       }
@@ -1109,135 +1103,36 @@ export default function RadarScreen({
         </div>
       )}
 
-      {/* MAIN TOP-LEVEL NAVIGATION SUB-TABS (CLEAR TAXONOMY) */}
-      <div style={{
-        background: 'var(--srf)',
-        padding: '8px 12px',
-        borderRadius: 'var(--r12)',
-        border: '1px solid var(--line)',
-        marginBottom: '16px',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        flexWrap: 'wrap',
-        gap: '10px'
-      }}>
-        {/* SUB-TABS SELECTOR */}
-        <div className="tabs" style={{ margin: 0, maxWidth: '100%', flexWrap: 'wrap' }}>
-          <button
-            className={`tab ${activeSubTab === 'patient' ? 'on' : ''}`}
-            onClick={() => setActiveSubTab('patient')}
-            style={{ fontWeight: 700, fontSize: '13px', padding: '6px 14px' }}>
-            <span className="ic s">people</span> 1. Suara Pasien (VOC)
-            <span style={{
-              background: 'var(--blue)',
-              color: '#fff',
-              padding: '1px 7px',
-              borderRadius: 'var(--rf)',
-              fontSize: '11px',
-              fontWeight: 700,
-              marginLeft: '4px'
-            }}>
-              {patientFeedbacks.length}
-            </span>
-          </button>
-
-          {!isReadOnly && (
-            <button
-              className={`tab ${activeSubTab === 'whatsapp' ? 'on' : ''}`}
-              onClick={() => setActiveSubTab('whatsapp')}
-              style={{ fontWeight: 700, fontSize: '13px', padding: '6px 14px' }}>
-              <span className="ic s">chat</span> Kotak Masuk WhatsApp
-              {waUnhandled > 0 && (
-                <span style={{ background: 'var(--red)', color: '#fff', padding: '1px 7px', borderRadius: 'var(--rf)', fontSize: '11px', fontWeight: 700, marginLeft: '4px' }}>
-                  {waUnhandled}
-                </span>
-              )}
+      {/* NAVIGASI: tab hanya untuk berpindah tampilan. Tombol aksi ada di baris bawahnya, sesuai tab yang aktif. */}
+      <div className="vnav">
+        <div className="vnav-tabs" role="navigation" aria-label="Tampilan Voice & Feedback">
+          {NAV_TABS.filter((t) => !(t.editorOnly && isReadOnly)).map((t) => (
+            <button key={t.id} type="button" onClick={() => setActiveSubTab(t.id)}
+              className={`vnav-tab${activeSubTab === t.id ? ' on' : ''}${t.startsGroup ? ' sep' : ''}`}
+              aria-current={activeSubTab === t.id ? 'page' : undefined}>
+              <span className="ic s" aria-hidden="true">{t.icon}</span>
+              {t.label}
+              {navCounts[t.id] > 0 && <span className={`vnav-n${t.id === 'whatsapp' ? ' alert' : ''}`}>{navCounts[t.id]}</span>}
             </button>
-          )}
-
-          <button
-            className={`tab ${activeSubTab === 'staff' ? 'on' : ''}`}
-            onClick={() => setActiveSubTab('staff')}
-            style={{ fontWeight: 700, fontSize: '13px', padding: '6px 14px' }}>
-            <span className="ic s">badge</span> 2. Suara Tim Medis &amp; Staf (VOE)
-            <span style={{
-              background: 'var(--green)',
-              color: '#fff',
-              padding: '1px 7px',
-              borderRadius: 'var(--rf)',
-              fontSize: '11px',
-              fontWeight: 700,
-              marginLeft: '4px'
-            }}>
-              {staffFeedbacks.length}
-            </span>
-          </button>
-
-          <button
-            className={`tab ${activeSubTab === 'matrix' ? 'on' : ''}`}
-            onClick={() => setActiveSubTab('matrix')}
-            style={{ fontWeight: 700, fontSize: '13px', padding: '6px 14px', background: activeSubTab === 'matrix' ? '#4f30db' : undefined, color: activeSubTab === 'matrix' ? '#fff' : undefined }}>
-            <span className="ic s">hub</span> 3. Radar Korelasi 360° (Dual-Lens)
-          </button>
-
-          <button
-            className={`tab ${activeSubTab === 'tasks' ? 'on' : ''}`}
-            onClick={() => setActiveSubTab('tasks')}
-            style={{ fontWeight: 700, fontSize: '13px', padding: '6px 14px' }}>
-            <span className="ic s">task_alt</span> 4. Tugas
-          </button>
-
-          <button
-            className={`tab ${activeSubTab === 'analytics' ? 'on' : ''}`}
-            onClick={() => setActiveSubTab('analytics')}
-            style={{ fontWeight: 600, fontSize: '13px', padding: '6px 14px' }}>
-            <span className="ic s">insights</span> Analisis Sentimen
-          </button>
+          ))}
         </div>
-
-        {/* HEADER ACTION BUTTONS (HIDDEN / DISABLED IF READ-ONLY) */}
-        {!isReadOnly ? (
-          <div style={{ display: 'flex', gap: '8px' }}>
-            {activeSubTab === 'patient' && (
-              <>
-                <button
-                  className="btn ghost sm"
-                  onClick={() => setImportModal({ source: 'spreadsheet', domain: 'VOC' })}
-                  title="Impor dari tautan Google Spreadsheet atau berkas CSV">
-                  <span className="ic s" style={{ color: '#10b981' }}>table_view</span> Impor Spreadsheet/Excel
-                </button>
-                <button
-                  className="btn pri sm"
-                  onClick={() => setIsManualPatientModalOpen(true)}
-                  title="Catat suara pasien dari telepon, tatap muka, kotak saran, atau WhatsApp">
-                  <span className="ic s">add_call</span> + Catat Suara Pasien
-                </button>
-              </>
-            )}
-
-            {activeSubTab === 'staff' && (
-              <>
-              <button className="btn ghost sm" onClick={() => setImportModal({ source: 'spreadsheet', domain: 'VOE' })} title="Impor masukan staf dari Google Spreadsheet atau CSV">
-                <span className="ic s" style={{ color: '#10b981' }}>table_view</span> Impor Spreadsheet
+        <div className="vnav-bar">
+          <span className="vnav-hint">{NAV_TABS.find((t) => t.id === activeSubTab)?.hint}</span>
+          {isReadOnly ? (
+            <span className="vnav-hint">🔒 Mode Pantau (Read-Only)</span>
+          ) : NAV_ACTIONS[activeSubTab] && (
+            <div className="vnav-actions">
+              <button type="button" className="btn ghost sm" title="Impor dari Excel, CSV, atau Google Spreadsheet"
+                onClick={() => setImportModal({ source: 'spreadsheet', domain: NAV_ACTIONS[activeSubTab].domain })}>
+                <span className="ic s">upload_file</span> Impor Data
               </button>
-              <button className="btn ghost sm" onClick={() => setImportModal({ source: 'excel', domain: 'VOE' })} title="Impor masukan staf dari Excel (.xlsx)">
-                <span className="ic s" style={{ color: '#047857' }}>grid_on</span> Impor Excel
+              <button type="button" className="btn pri sm"
+                onClick={() => (activeSubTab === 'patient' ? setIsManualPatientModalOpen : setIsStaffInputModalOpen)(true)}>
+                <span className="ic s">add</span> {NAV_ACTIONS[activeSubTab].create}
               </button>
-              <button
-                className="btn pri sm"
-                onClick={() => setIsStaffInputModalOpen(true)}
-                style={{ background: 'var(--green)' }}>
-                <span className="ic s">post_add</span> + Tulis Masukan Internal Nakes
-              </button>
-              </>
-            )}
-          </div>
-        ) : (
-          <div style={{ fontSize: '11px', color: 'var(--t3)', fontWeight: 600, padding: '4px 8px', background: 'var(--srf2)', borderRadius: '6px' }}>
-            🔒 Mode Pantau (Read-Only)
-          </div>
-        )}
+            </div>
+          )}
+        </div>
       </div>
 
       {/* ══════════════════════════════════════════════════════════════════════════ */}
@@ -1250,7 +1145,7 @@ export default function RadarScreen({
             <div className="card-hd">
               <div className="card-hd-l">
                 <div className="card-title">Kanal Suara Pasien (Voice of Customer)</div>
-                <div className="card-sub">Suara pasien dari Telepon CS, Tatap Muka, Kotak Saran, dan WhatsApp. Aplikasi &amp; Google menyusul.</div>
+                <div className="card-sub">Suara pasien dari Telepon CS, Tatap Muka, Kotak Saran, dan WhatsApp.</div>
               </div>
               <div className="card-hd-r">
                 <span className={`bdg ${loadState === 'ready' ? 'g' : loadState === 'error' ? 'r' : 'a'}`}>
@@ -1270,12 +1165,10 @@ export default function RadarScreen({
                   key={ch.id}
                   type="button"
                   className={`tab ${patientChannelFilter === ch.id ? 'on' : ''}`}
-                  disabled={!!ch.soon}
-                  title={ch.soon}
                   onClick={() => setPatientChannelFilter(ch.id)}
-                  style={{ fontSize: '11.5px', padding: '4px 10px', ...(ch.soon ? { opacity: 0.55, cursor: 'not-allowed' } : {}) }}>
+                  style={{ fontSize: '11.5px', padding: '4px 10px' }}>
                   {ch.icon && <span className="ic s" style={{ fontSize: '13px' }}>{ch.icon}</span>}
-                  {ch.label}{ch.soon && ' · Segera'}
+                  {ch.label}
                 </button>
               ))}
             </div>

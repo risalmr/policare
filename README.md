@@ -8,8 +8,8 @@ Platform terpadu untuk monitoring suara pasien (*Voice of Patient*), manajemen k
 
 - **Pilar 1: Voice of Patient & Behavioral Insight Radar**
   - **Voice & Feedback:** Dual-Voice capture (Suara Pasien/VOC & Suara Staf Medis/VOE), analisis sentimen AI, dan matriks korelasi 360°.
-  - **Crisis Management:** Deteksi dini eskalasi krisis, analisis risiko AI, protokol verifikasi Komite Mutu (KMKP) ke SIMRS, generator siaran pers, dan audit trail SHA-256.
-  - **Studio Riset SKM:** Survei Kepuasan Masyarakat 9 Unsur sesuai Permenpan-RB No. 14/2017, generator QR Code Standee untuk 13 unit rumah sakit, dan auto-kalkulasi skor IKM.
+  - **Crisis Management:** Krisis dari keluhan kritis atau dicatat langsung, rencana penanganan dan draf pernyataan, permintaan cek data ke Komite Mutu (KMKP), eskalasi pimpinan, laporan cetak, dan rekam jejak di server.
+  - **Studio Riset SKM:** Survei Kepuasan Masyarakat 9 Unsur sesuai Permenpan-RB No. 14/2017, QR per titik layanan yang diisi pasien tanpa login (`/s/<token>`), serta nilai IKM dan laporan yang dihitung server dari jawaban.
   - **Intelijen Pasar:** Analisis tren layanan kesehatan dan benchmarking reputasi kompetitor.
 
 - **Pilar 2: Integrated Patient Relationship & Engagement (PRM)**

@@ -38,18 +38,13 @@ export const DELIVERY_UI = {
   QUEUED: 'Menunggu pengiriman', SENDING: 'Sedang dikirim', SENT: 'Diserahkan ke WhatsApp', DELIVERED: 'Sampai di pasien', FAILED: 'Gagal terkirim',
 };
 
-/**
- * Tab kanal di Suara Pasien. `soon` = belum tersambung: tab tampil tetapi tidak bisa dibuka.
- * Hapus `soon` setelah sinkronisasinya jadi (Google: T04).
- */
+/** Filter kanal di Suara Pasien. Tambahkan Aplikasi (MOBILE_APP) dan Google (GOOGLE_REVIEWS) setelah tersambung. */
 export const CHANNEL_TABS = [
   { id: 'Semua', label: 'Semua' },
   { id: 'PHONE', label: 'Telepon CS', icon: 'call' },
   { id: 'FACE_TO_FACE', label: 'Tatap Muka', icon: 'person' },
   { id: 'SUGGESTION_BOX', label: 'Kotak Saran', icon: 'mail' },
   { id: 'WHATSAPP', label: 'WhatsApp', icon: 'chat' },
-  { id: 'MOBILE_APP', label: 'Aplikasi', soon: 'Aplikasi pasien belum tersambung ke Policare' },
-  { id: 'GOOGLE_REVIEWS', label: 'Google', soon: 'Google Business Profile belum tersambung ke Policare' },
 ];
 
 /** Kanal yang bisa dibalas dari Policare (sama dengan REPLY_CHANNELS di backend). Google menyusul. */

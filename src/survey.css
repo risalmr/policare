@@ -1,0 +1,74 @@
+/* Awalan ":is(#root, .print-root)" sengaja: policare.css menghapus margin/padding semua elemen di dashboard, dan di hasil
+   build ia dimuat SETELAH berkas ini. Tanpa awalan itu, jarak di QR dan laporan hilang (di mode dev tidak terlihat). */
+
+/* ═══ HALAMAN SURVEI RESPONDEN (dibuka dari QR) — awalan .sv- ═══ */
+:is(#root, .print-root) .sv-page { height: 100dvh; overflow-y: auto; background: #eef2f9; font-family: 'Inter', system-ui, sans-serif; color: #0f172a; }
+:is(#root, .print-root) .sv-wrap { min-height: 100%; max-width: 520px; margin: 0 auto; background: #fff; display: flex; flex-direction: column; }
+:is(#root, .print-root) .sv-hd { padding: 16px 20px 14px; background: #1d4ed8; color: #fff; }
+:is(#root, .print-root) .sv-hd-h { font-size: 13px; opacity: .9; }
+:is(#root, .print-root) .sv-hd-t { font-size: 17px; font-weight: 700; margin-top: 2px; line-height: 1.3; }
+:is(#root, .print-root) .sv-hd-u { font-size: 13px; margin-top: 4px; opacity: .95; }
+:is(#root, .print-root) .sv-prog { height: 6px; background: #dbe4f5; }
+:is(#root, .print-root) .sv-prog > div { height: 100%; background: #10b981; transition: width .2s; }
+:is(#root, .print-root) .sv-bd { flex: 1; padding: 20px; display: flex; flex-direction: column; gap: 14px; }
+:is(#root, .print-root) .sv-step { font-size: 13px; color: #475569; font-weight: 600; }
+:is(#root, .print-root) .sv-q { font-size: 19px; font-weight: 700; line-height: 1.4; margin: 0; }
+:is(#root, .print-root) .sv-p { font-size: 15px; line-height: 1.6; color: #334155; margin: 0; }
+:is(#root, .print-root) .sv-opts { display: flex; flex-direction: column; gap: 10px; border: 0; padding: 0; margin: 0; }
+:is(#root, .print-root) .sv-opt { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 54px; padding: 12px 16px; border: 2px solid #cbd5e1; border-radius: 12px; background: #fff; font: inherit; font-size: 16px; text-align: left; color: #0f172a; cursor: pointer; }
+:is(#root, .print-root) .sv-opt[aria-checked='true'] { border-color: #1d4ed8; background: #eff6ff; font-weight: 700; }
+:is(#root, .print-root) .sv-dot { width: 22px; height: 22px; border: 2px solid #94a3b8; border-radius: 50%; flex-shrink: 0; }
+:is(#root, .print-root) .sv-dot.box { border-radius: 6px; }
+:is(#root, .print-root) .sv-opt[aria-checked='true'] .sv-dot { border-color: #1d4ed8; background: #1d4ed8; box-shadow: inset 0 0 0 4px #fff; }
+:is(#root, .print-root) .sv-rate { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+:is(#root, .print-root) .sv-rate .sv-opt { justify-content: center; font-size: 20px; padding: 12px 0; }
+:is(#root, .print-root) .sv-ends { display: flex; justify-content: space-between; font-size: 13px; color: #475569; }
+:is(#root, .print-root) .sv-lbl { display: flex; flex-direction: column; gap: 6px; font-size: 14px; font-weight: 600; color: #334155; }
+:is(#root, .print-root) .sv-in { width: 100%; padding: 12px; border: 1.5px solid #94a3b8; border-radius: 10px; font: inherit; font-size: 16px; font-weight: 400; background: #fff; color: #0f172a; }
+:is(#root, .print-root) .sv-err { padding: 12px 14px; border-radius: 10px; background: #fef2f2; border: 1px solid #fca5a5; color: #991b1b; font-size: 14px; }
+:is(#root, .print-root) .sv-ft { position: sticky; bottom: 0; display: flex; gap: 10px; padding: 14px 20px; background: #fff; border-top: 1px solid #e2e8f0; }
+:is(#root, .print-root) .sv-btn { flex: 1; min-height: 50px; border-radius: 12px; border: 2px solid #1d4ed8; background: #1d4ed8; color: #fff; font: inherit; font-size: 16px; font-weight: 700; cursor: pointer; }
+:is(#root, .print-root) .sv-btn.alt { flex: 0 0 auto; padding: 0 20px; background: #fff; color: #1d4ed8; }
+:is(#root, .print-root) .sv-btn:disabled { background: #94a3b8; border-color: #94a3b8; color: #fff; cursor: not-allowed; }
+:is(#root, .print-root) .sv-page button:focus-visible, :is(#root, .print-root) .sv-frame button:focus-visible { outline: 3px solid #f59e0b; outline-offset: 2px; }
+:is(#root, .print-root) .sv-done { margin: auto 0; text-align: center; display: flex; flex-direction: column; gap: 12px; align-items: center; }
+:is(#root, .print-root) .sv-tick { width: 72px; height: 72px; border-radius: 50%; background: #d1fae5; color: #047857; font-size: 38px; line-height: 72px; font-weight: 700; }
+/* Pratinjau di dalam bingkai HP pada layar petugas */
+:is(#root, .print-root) .sv-frame { width: 375px; max-width: 100%; height: min(680px, 80vh); overflow-y: auto; border: 8px solid #0f172a; border-radius: 28px; background: #fff; }
+
+/* ═══ STANDEE QR ═══ */
+:is(#root, .print-root) .qr-card { width: 300px; margin: 0 auto; padding: 24px 20px; border: 2px solid #1d4ed8; border-radius: 16px; background: #fff; color: #0f172a; text-align: center; }
+:is(#root, .print-root) .qr-card svg { display: block; width: 210px; height: 210px; margin: 14px auto; }
+:is(#root, .print-root) .qr-h { font-size: 12px; font-weight: 700; color: #1d4ed8; }
+:is(#root, .print-root) .qr-t { font-size: 17px; font-weight: 800; margin-top: 6px; line-height: 1.3; }
+:is(#root, .print-root) .qr-u { display: inline-block; margin-top: 8px; padding: 4px 12px; border-radius: 99px; background: #eff6ff; color: #1e40af; font-size: 12.5px; font-weight: 700; }
+:is(#root, .print-root) .qr-n { font-size: 12px; color: #334155; line-height: 1.5; }
+
+/* ═══ LAPORAN SKM ═══ */
+:is(#root, .print-root) .rep { background: #fff; color: #0f172a; font-size: 12.5px; line-height: 1.6; }
+:is(#root, .print-root) .rep h2 { font-size: 15px; margin: 26px 0 8px; padding-bottom: 4px; border-bottom: 2px solid #1d4ed8; }
+:is(#root, .print-root) .rep h3 { font-size: 13px; margin: 16px 0 6px; }
+:is(#root, .print-root) .rep p { margin: 0 0 8px; }
+:is(#root, .print-root) .rep table { width: 100%; border-collapse: collapse; margin-bottom: 12px; font-size: 11.5px; }
+:is(#root, .print-root) .rep th, :is(#root, .print-root) .rep td { border: 1px solid #94a3b8; padding: 5px 8px; text-align: left; vertical-align: top; }
+:is(#root, .print-root) .rep th { background: #f1f5f9; }
+:is(#root, .print-root) .rep .n { text-align: right; font-variant-numeric: tabular-nums; }
+:is(#root, .print-root) .rep table, :is(#root, .print-root) .rep tr, :is(#root, .print-root) .rep h2, :is(#root, .print-root) .rep h3 { break-inside: avoid; }
+:is(#root, .print-root) .rep h2, :is(#root, .print-root) .rep h3 { break-after: avoid; }
+:is(#root, .print-root) .rep table.rep-long { break-inside: auto; }
+:is(#root, .print-root) .rep-cover { text-align: center; padding-bottom: 16px; border-bottom: 3px double #0f172a; }
+:is(#root, .print-root) .rep-cover h1 { font-size: 19px; margin: 8px 0 4px; }
+:is(#root, .print-root) .rep-draft { padding: 8px 12px; margin: 12px 0; border: 1.5px solid #d97706; background: #fffbeb; color: #92400e; font-weight: 600; }
+:is(#root, .print-root) .rep-sign { display: flex; justify-content: flex-end; margin-top: 40px; text-align: center; break-inside: avoid; }
+
+/* Cetak: hanya isi .print-root yang keluar, sisanya disembunyikan (lihat PrintPortal di SurveyShared.jsx) */
+.print-root { display: none; }
+@media print {
+  html:has(body.is-printing), body.is-printing { height: auto !important; overflow: visible !important; background: #fff !important; }
+  body.is-printing > #root { display: none !important; }
+  body.is-printing > .print-root { display: block; font-family: 'Inter', system-ui, sans-serif; }
+  .print-root, .print-root * { visibility: visible !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .print-root .qr-sheet { height: 96vh; display: flex; align-items: center; break-after: page; }
+  .print-root .qr-sheet:last-child { break-after: auto; }
+  .print-root .qr-card { zoom: 1.7; }
+}

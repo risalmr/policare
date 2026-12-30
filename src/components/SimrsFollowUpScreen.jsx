@@ -660,7 +660,7 @@ const HIST_TYPE_CFG = {
   DOCTOR_DELAY: { icon: 'warning',              color: '#ea580c', label: 'Dokter Terlambat' },
 };
 
-export default function SimrsFollowUpScreen({ active, userName = 'Pengguna', onTriggerCrisis, outreachLogs, onTriggerWhatsAppReminder, onLogActivity, onOpenHistory, isPiiMasked = true, accessLevel = 'ADMIN', showToast }) {
+export default function SimrsFollowUpScreen({ active, userName = 'Pengguna', outreachLogs, onTriggerWhatsAppReminder, onLogActivity, onOpenHistory, isPiiMasked = true, accessLevel = 'ADMIN', showToast }) {
   const isReadOnly = accessLevel === 'VIEWER';
 
   const [activeSubTab, setActiveSubTab] = useState('persetujuan');
@@ -807,14 +807,7 @@ export default function SimrsFollowUpScreen({ active, userName = 'Pengguna', onT
       setSchedules(prev => prev.map(s => s.patientId === patient.patientId ? { ...s, status: newStatus } : s));
       setActiveFollowUps(prev => prev.filter(f => f.patientId !== patient.patientId));
       if (responseKey === 'WORSENING') {
-        if (onTriggerCrisis) onTriggerCrisis({
-          id: localId('CR'), isSample: true, sourceType: 'RADAR', sourceName: 'Patient Relationship (contoh)',
-          title: 'Kondisi pasien memburuk: ' + showName(patient.name),
-          reporter: showName(patient.name), meta: 'Data contoh',
-          department: patient.poli, body: 'Pasien melaporkan kondisinya memburuk setelah tidak hadir kontrol.' + (notes ? ' ' + notes : ''),
-          aiReplyDraft: 'Yth. Bapak/Ibu, kami menerima kabar mengenai kondisi Anda dan akan segera menghubungi Anda.',
-        });
-        if (showToast) showToast('Contoh: belum diteruskan', 'Kasus ditambahkan ke layar Krisis di browser ini. Humas belum menerima pesan.', 'warn');
+        if (showToast) showToast('Contoh: belum diteruskan', 'Hanya dicatat di layar ini. Bila kejadian sungguhan, catat lewat Crisis Management.', 'warn');
       } else {
         if (showToast) showToast('Dicatat di layar ini', responseKey === 'HEALTHY' ? 'Pasien menyatakan sudah sehat.' : 'Alasan ketidakhadiran dicatat.', 'success');
       }

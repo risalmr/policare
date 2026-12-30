@@ -887,6 +887,71 @@
     box-shadow: var(--sh);
   }
 
+  /* Navigasi halaman: tab bergaris bawah + baris aksi */
+  .vnav {
+    background: var(--srf);
+    border: 1px solid var(--line);
+    border-radius: var(--r12);
+    margin-bottom: 16px;
+  }
+  .vnav-tabs {
+    display: flex;
+    gap: 4px;
+    padding: 0 12px;
+    border-bottom: 1px solid var(--line);
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .vnav-tabs::-webkit-scrollbar { display: none; }
+  .vnav-tab {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+    padding: 13px 12px;
+    border: none;
+    border-bottom: 2px solid transparent;
+    background: transparent;
+    color: var(--t2);
+    font: 500 13px 'Inter', sans-serif;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+  .vnav-tab:hover { color: var(--t1); }
+  .vnav-tab:focus-visible { outline: 2px solid var(--blue); outline-offset: -3px; border-radius: var(--r6); }
+  .vnav-tab.on { color: var(--blue); font-weight: 600; border-bottom-color: var(--blue); }
+  .vnav-tab.sep { margin-left: 17px; }
+  .vnav-tab.sep::before {
+    content: '';
+    position: absolute;
+    left: -11px;
+    top: 13px;
+    bottom: 13px;
+    width: 1px;
+    background: var(--line2);
+  }
+  .vnav-n {
+    padding: 1px 7px;
+    border-radius: var(--rf);
+    background: var(--srf3);
+    color: var(--t2);
+    font-size: 11px;
+    font-weight: 600;
+  }
+  .vnav-n.alert { background: var(--red); color: #fff; }
+  .vnav-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px 12px;
+    min-height: 48px;
+    padding: 8px 16px 8px 24px;
+  }
+  .vnav-hint { font-size: 12px; color: var(--t2); }
+  .vnav-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+
   /* Panel visibility */
   .studio-panel { display: none; }
   .studio-panel.sp-on { display: block; animation: fadeup-demo .18s var(--ease); }

@@ -2,7 +2,6 @@ import { useEffect, useRef, useState, useCallback } from 'react';
 import './policare.css';
 
 // Import Deconstructed Component Screens for Patient Voice & Relationship
-import SurveyModal from './components/SurveyModal';
 import RadarScreen from './components/RadarScreen';
 import CrisisScreen from './components/CrisisScreen';
 import SurveyScreen from './components/SurveyScreen';
@@ -19,10 +18,9 @@ import { PiiMasker } from './utils/security';
 
 /**
  * Modul yang belum tersambung ke server. Hapus barisnya setelah modul tersebut selesai dibuat,
- * lalu spanduk "masih contoh tampilan" hilang dengan sendirinya. (Krisis punya spanduk sendiri.)
+ * lalu spanduk "masih contoh tampilan" hilang dengan sendirinya.
  */
 const PROTOTYPE_TABS = {
-  survey: 'Survei, responden, dan angka di sini belum berasal dari server; cocokkan dengan laporan SKM resmi sebelum dikutip.',
   market: 'Angka pasar dan pembanding rumah sakit lain di sini bukan data nyata.',
   simrsFollowUp: 'Pasien dan jadwal di sini bukan data nyata; SIMRS dan WhatsApp belum tersambung.',
   studio: 'Pasien, poin, dan hasil program di sini bukan data nyata.',
@@ -90,8 +88,7 @@ const SAMPLE_ACTIVITIES = [
 ];
 
 export default function PolicareDashboard({ user, onLogout }) {
-  const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000';
-  const [feedbacks, setFeedbacks] = useState([]);
+  const [crisisFocus, setCrisisFocus] = useState(null);
   const [rules, setRules] = useState({
     ancChallenge: { points: 300, status: 'Aktif', target: 67 },
     referralBoost: { points: 200, status: 'Aktif', target: 120 },
@@ -99,7 +96,6 @@ export default function PolicareDashboard({ user, onLogout }) {
   });
   const [activeTab, setActiveTab] = useState('radar');
   const [remindedPatients, setRemindedPatients] = useState({});
-  const [isSurveyModalOpen, setIsSurveyModalOpen] = useState(false);
   const [isNotificationOpen, setIsNotificationOpen] = useState(false);
 
   // UU PDP & Security Privacy State
@@ -170,7 +166,7 @@ export default function PolicareDashboard({ user, onLogout }) {
   const META = {
     radar:        ['Voice & Feedback', 'Pantau suara pasien & masukan tim medis dari semua saluran secara langsung'],
     crisis:       ['Crisis Management', 'Tangani, eskalasi, dan selesaikan isu kritis dengan cepat & terstruktur'],
-    survey:       ['Studio Riset (SKM)', 'Buat survei kepuasan & luncurkan SKM standar resmi Kementerian Kesehatan'],
+    survey:       ['Studio Riset (SKM)', 'Buat survei kepuasan & luncurkan SKM sesuai PermenPAN-RB No. 14/2017'],
     market:       ['Intelijen Pasar', 'Tren pasar, analisis kompetitor, dan peluang strategis berbasis AI'],
     simrsFollowUp:['Patient Relationship', 'Data kunjungan terkini & tindak lanjut otomatis ke pasien via WhatsApp'],
     studio:       ['Loyalty Program', 'Rancang program loyalitas & kelola 4 jalur pengiriman intervensi pasien'],
@@ -240,8 +236,10 @@ export default function PolicareDashboard({ user, onLogout }) {
     setOutreachLogs(prev => [newLog, ...prev]);
   };
 
-  const handleTriggerCrisis = (newCrisis) => {
-    setFeedbacks(prev => [newCrisis, ...prev]);
+  // Dipanggil Radar setelah server mencatat krisis baru. Objek baru tiap kali, supaya krisis yang sama bisa dibuka lagi.
+  const handleOpenCrisis = (id) => {
+    if (getModuleAccessLevel('crisis') === 'NO_ACCESS') return;
+    setCrisisFocus({ id });
     setActiveTab('crisis');
   };
 
@@ -530,7 +528,7 @@ export default function PolicareDashboard({ user, onLogout }) {
               )}
               <RadarScreen
                 userName={activeUser.name}
-                onTriggerCrisis={handleTriggerCrisis}
+                onTriggerCrisis={handleOpenCrisis}
                 active={activeTab === 'radar'}
                 onLogActivity={addActivityLog}
                 onOpenHistory={openHistory}
@@ -542,7 +540,6 @@ export default function PolicareDashboard({ user, onLogout }) {
                 active={activeTab === 'simrsFollowUp'}
                 onLogActivity={addActivityLog}
                 onOpenHistory={openHistory}
-                onTriggerCrisis={handleTriggerCrisis}
                 outreachLogs={outreachLogs}
                 onTriggerWhatsAppReminder={triggerWhatsAppReminder}
                 accessLevel={currentTabAccess}
@@ -550,17 +547,18 @@ export default function PolicareDashboard({ user, onLogout }) {
                 showToast={showToast}
               />
               <CrisisScreen
-                feedbacks={feedbacks}
                 userName={activeUser.name}
                 active={activeTab === 'crisis'}
                 accessLevel={currentTabAccess}
+                isPiiMasked={isPiiMasked}
+                focusId={crisisFocus}
+                onOpenRadar={getModuleAccessLevel('radar') === 'NO_ACCESS' ? undefined : () => setActiveTab('radar')}
+                showToast={showToast}
               />
               <SurveyScreen
-                onOpenSurveyModal={() => setIsSurveyModalOpen(true)}
-                onTriggerCrisis={handleTriggerCrisis}
                 active={activeTab === 'survey'}
-                API_URL={API_URL}
                 accessLevel={currentTabAccess}
+                showToast={showToast}
               />
               <StudioScreen
                 rules={rules}
@@ -610,8 +608,6 @@ export default function PolicareDashboard({ user, onLogout }) {
           )}
         </div>
       </div>
-
-      <SurveyModal isOpen={isSurveyModalOpen} onClose={() => setIsSurveyModalOpen(false)} API_URL={API_URL} />
 
       {/* PELINDUNGAN DATA PASIEN */}
       {isSecurityModalOpen && (

@@ -66,7 +66,8 @@ async function downloadFile(path, filename, retried = false) {
   setTimeout(() => URL.revokeObjectURL(url), 10_000);
 }
 
-async function request(method, path, { body, idempotencyKey } = {}, retried = false) {
+/** Permintaan ke API dengan token login. Dipakai juga oleh surveyApi.js. */
+export async function request(method, path, { body, idempotencyKey } = {}, retried = false) {
   const token = SecuritySession.getToken();
   // FormData (unggah berkas): biarkan browser mengatur Content-Type beserta batas multipart-nya.
   const isForm = typeof FormData !== 'undefined' && body instanceof FormData;
