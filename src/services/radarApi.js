@@ -121,6 +121,9 @@ export const radarApi = {
   /** Keputusan peninjau: status 'CONFIRMED' | 'DISMISSED' | 'PENDING' (batalkan). Aman diulang (PUT). */
   reviewCorrelation: (payload) => request('PUT', '/feedbacks/360-matrix/review', { body: payload }),
 
+  /** Catat di Riwayat Aktivitas bahwa laporan disiapkan. channel: 'SYSTEM' | 'PDF_WHATSAPP' | 'PRINT'. */
+  logCorrelationReport: (payload, key) => request('POST', '/feedbacks/360-matrix/reports', { body: payload, idempotencyKey: key }),
+
   // ── Impor spreadsheet / Excel ──
   /** dryRun=true: pratinjau (tidak menyimpan). dryRun=false: simpan. Kirim `file` ATAU `url`. */
   importData: ({ domain, sourceKind, file, url, dryRun }) => {

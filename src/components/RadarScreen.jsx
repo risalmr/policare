@@ -446,7 +446,6 @@ export default function RadarScreen({
   accessLevel = 'ADMIN',
   isPiiMasked = true,
   userName = '',
-  onLogActivity,
   onOpenHistory
 }) {
   const isReadOnly = accessLevel === 'VIEWER';
@@ -675,12 +674,9 @@ export default function RadarScreen({
     showToast(channel === 'system'
       ? `Laporan ${what} ditandai untuk ${recipient}. Belum ada yang dikirim.`
       : `📄 Laporan ${what} dibuka di jendela baru. Penyerahan ke ${recipient} dilakukan oleh Anda.`);
-    onLogActivity?.({
-      type: 'correlation', module: 'Analisis Korelasi & Sentimen', sourceTab: 'radar', isSample: false,
-      title: items.length > 1 ? `Laporan Bulk ${items.length} Tema Korelasi untuk ${recipient}` : `Laporan Akar Masalah: ${items[0].title}`,
-      description: `${channel === 'system' ? 'Ditandai, belum dikirim' : 'Laporan disiapkan'}: ${items.map((i) => `${i.title} (${i.unit})`).join('; ')}.${note ? ` Catatan: "${note}"` : ''}`,
-      target: recipient, channel: channelLabel,
-    });
+    radarApi.logCorrelationReport({
+      keys: items.map((i) => i.id), recipient, channel: { system: 'SYSTEM', whatsapp_pdf: 'PDF_WHATSAPP' }[channel] ?? 'PRINT',
+    }, newIdempotencyKey()).catch((err) => showToast(`⚠️ Laporan belum tercatat di Riwayat Aktivitas: ${err.message}`));
   };
 
   const handleTaskSaved = (task, isNew) => {
@@ -758,7 +754,6 @@ export default function RadarScreen({
       setSelectedPatientFeedId(card.id);
       setIsManualPatientModalOpen(false);
       showToast(`✅ Suara Pasien "${manualName}" tersimpan di database.`);
-      onLogActivity?.({ type: 'patient_voice', module: 'Voice & Feedback', sourceTab: 'radar', title: `Input Suara Pasien: ${PiiMasker.maskName(card.name)}`, description: `${card.department} · sentimen ${card.sentiment}.`, target: card.department, channel: card.channel });
       setManualName(''); setManualRm(''); setManualPhone(''); setManualBody('');
     } catch (err) {
       if (!isUncertainFailure(err)) submitKey.current = null; // isi ditolak: kunci baru untuk percobaan berikutnya
@@ -804,7 +799,6 @@ export default function RadarScreen({
       setSelectedStaffFeedId(card.id);
       setIsStaffInputModalOpen(false);
       showToast('🩺 Masukan internal tersimpan di database.');
-      onLogActivity?.({ type: 'staff_voice', module: 'Voice & Feedback', sourceTab: 'radar', title: `Aspirasi Internal: ${card.title}`, description: `${card.category} · ${card.unit || card.department || ''}`, target: card.unit || card.department, channel: 'Form Aspirasi Internal' });
       setStaffTitle(''); setStaffBody(''); setStaffName('');
     } catch (err) {
       if (!isUncertainFailure(err)) submitKey.current = null;
@@ -851,7 +845,6 @@ export default function RadarScreen({
         : st === 'FAILED' ? `⚠️ Gagal terkirim. ${res.data.failureReason || 'Balasan tersimpan.'}`
         : '📝 Balasan tersimpan dan menunggu pengiriman. Pasien BELUM menerima pesan (penyedia WhatsApp belum terpasang).'
       );
-      onLogActivity?.({ type: 'patient_voice', module: 'Voice & Feedback', sourceTab: 'radar', title: `Balasan Keluhan (${st === 'SENT' ? 'diserahkan ke WhatsApp' : st === 'FAILED' ? 'gagal dikirim' : 'menunggu pengiriman'})`, description: `Balasan untuk keluhan ${selectedPatient.category} di ${selectedPatient.department}.`, target: PiiMasker.maskName(selectedPatient.name), channel: selectedPatient.channel });
     } catch (err) {
       showError(err, 'Balasan gagal');
     } finally {
@@ -872,7 +865,6 @@ export default function RadarScreen({
       await radarApi.updateStatus(selectedPatient.id, { status: 'RESOLVED', resolutionNote: note });
       await refreshItem(selectedPatient.id, 'patient');
       showToast('✅ Keluhan ditandai selesai.');
-      onLogActivity?.({ type: 'patient_voice', module: 'Voice & Feedback', sourceTab: 'radar', title: 'Keluhan Diselesaikan', description: `Keluhan ${selectedPatient.category} di ${selectedPatient.department} ditandai selesai.`, target: PiiMasker.maskName(selectedPatient.name), channel: selectedPatient.channel });
     } catch (err) {
       showError(err, 'Gagal menandai selesai');
     } finally {
@@ -926,7 +918,6 @@ export default function RadarScreen({
     }
     try { await refreshItem(feed.id, 'patient'); } catch { /* tampilan akan diperbarui saat Muat Ulang */ }
     showToast(`🚨 Keluhan diteruskan ke ${dept.name}.${crisisNote}`);
-    onLogActivity?.({ type: 'crisis', module: 'Voice & Feedback', sourceTab: 'radar', title: `Eskalasi Keluhan ke ${dept.name}`, description: `Keluhan ${feed.category} di ${feed.department} dieskalasi.${crisisNote}`, target: dept.name, channel: 'Sistem Internal Policare' });
     setBusy(null);
   };
 
@@ -943,7 +934,6 @@ export default function RadarScreen({
       await radarApi.escalate(selectedStaff.id, { toDeptId: dept.id, reason: `Aspirasi nakes: ${selectedStaff.title}`.slice(0, 500) });
       await refreshItem(selectedStaff.id, 'staff');
       showToast('📨 Aspirasi diteruskan ke Komite Mutu dan tercatat di database.');
-      onLogActivity?.({ type: 'staff_voice', module: 'Voice & Feedback', sourceTab: 'radar', title: 'Aspirasi Staf ke Komite Mutu', description: selectedStaff.title, target: dept.name, channel: 'Sistem Internal Policare' });
     } catch (err) {
       showError(err, 'Gagal meneruskan');
     } finally {
@@ -1789,7 +1779,7 @@ export default function RadarScreen({
         initialSource={importModal?.source}
         initialDomain={importModal?.domain}
         onClose={() => setImportModal(null)}
-        onDone={(r) => { reload(); showToast(`✅ ${r.imported} data berhasil diimpor.`); onLogActivity?.({ type: 'import', module: 'Voice & Feedback', sourceTab: 'radar', title: `Impor ${r.imported} Data`, description: 'Data dari berkas atau Google Spreadsheet masuk ke database.', target: 'Database Policare', channel: 'Impor' }); }}
+        onDone={(r) => { reload(); showToast(`✅ ${r.imported} data berhasil diimpor.`); }}
         showError={showError}
       />
 

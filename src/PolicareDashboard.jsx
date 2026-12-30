@@ -28,64 +28,7 @@ const PROTOTYPE_TABS = {
   promotion: 'Konten dan angka kampanye di sini bukan data nyata; belum ada kanal yang tersambung.',
   aiCompanion: 'AI, SIMRS, dan WhatsApp belum tersambung; dokumen, log, dan jawaban di sini hanya contoh.',
   publicSite: 'Widget belum terpasang di website mana pun dan AI belum tersambung; pratinjau hanya memberi jawaban contoh.',
-  history: 'Hanya memuat aksi sejak halaman ini dibuka, ditambah beberapa baris berlabel "Contoh". Log resmi ada di server dan belum bisa dibuka dari sini.',
 };
-
-// Isi awal layar Riwayat Aktivitas: CONTOH dari versi asli di GitHub (berlabel "Contoh" di layar). Hapus saat T19.
-const SAMPLE_ACTIVITIES = [
-  {
-    id: 'hist-seed-1', isSample: true,
-    type: 'crisis',
-    module: 'Crisis Management',
-    sourceTab: 'crisis',
-    title: 'Eskalasi Keluhan Dosis Obat Poli Anak',
-    description: 'Tiket komplain prioritas tinggi diteruskan ke Kepala Instalasi Farmasi untuk verifikasi resep dalam 2 jam.',
-    actor: 'Bpk. Fajar Pratama, S.I.Kom',
-    target: 'Kepala Instalasi Farmasi',
-    channel: 'Sistem Internal Policare',
-    dateGroup: 'Hari Ini',
-    timestamp: '08:40 WITA'
-  },
-  {
-    id: 'hist-seed-2', isSample: true,
-    type: 'outreach',
-    module: 'Patient Relationship',
-    sourceTab: 'simrsFollowUp',
-    title: 'Pengingat Kontrol ANC Trimester 2 Terkirim',
-    description: 'Broadcast pengingat jadwal USG & kontrol lanjutan dikirim ke 12 pasien Poli Obgyn.',
-    actor: 'Policare AI Autopilot',
-    target: '12 Pasien ANC T2',
-    channel: 'WhatsApp Auto-Reminder',
-    dateGroup: 'Hari Ini',
-    timestamp: '08:05 WITA'
-  },
-  {
-    id: 'hist-seed-3', isSample: true,
-    type: 'staff_voice',
-    module: 'Voice & Feedback (Internal Staf & Tim Medis)',
-    sourceTab: 'radar',
-    title: 'Aspirasi Nakes: Buffer Stock Benang Bedah Vicryl 3-0',
-    description: 'dr. Supriyadi, Sp.B melaporkan kebutuhan buffer stock tetap di Depo Kamar Operasi (OK).',
-    actor: 'dr. Supriyadi, Sp.B',
-    target: 'Radar Suara Internal Nakes',
-    channel: 'Form Aspirasi Internal',
-    dateGroup: 'Hari Ini',
-    timestamp: '08:15 WITA'
-  },
-  {
-    id: 'hist-seed-4', isSample: true,
-    type: 'survey',
-    module: 'Studio Riset',
-    sourceTab: 'survey',
-    title: 'Peluncuran Kuesioner SKM Triwulan II 2026',
-    description: 'Survei Kepuasan Masyarakat standar Kemenkes dipublikasikan untuk seluruh unit rawat jalan.',
-    actor: 'Sdri. Amanda Putri, S.KM',
-    target: 'Pasien Rawat Jalan',
-    channel: 'QR Code & WhatsApp Link',
-    dateGroup: 'Kemarin',
-    timestamp: '15:20 WITA'
-  }
-];
 
 export default function PolicareDashboard({ user, onLogout }) {
   const [crisisFocus, setCrisisFocus] = useState(null);
@@ -136,10 +79,13 @@ export default function PolicareDashboard({ user, onLogout }) {
     avatar: user.avatar,
   };
 
-  // Riwayat belum menjadi modul di server (T19), isinya hanya aksi di browser ini: semua role boleh melihat.
+  // Riwayat terbuka bagi yang punya isi untuk dilihat; server membatasi lagi kelompok yang tampil.
   // Chatbot website adalah salah satu saluran AI Companion, jadi hak aksesnya mengikuti modul itu.
   const getModuleAccessLevel = (moduleId) => {
-    if (moduleId === 'history') return 'VIEWER';
+    if (moduleId === 'history') {
+      const has = (id) => (user.modules?.[id] || 'NO_ACCESS') !== 'NO_ACCESS';
+      return has('radar') || has('crisis') || has('survey') || user.modules?.roles === 'ADMIN' ? 'VIEWER' : 'NO_ACCESS';
+    }
     return user.modules?.[moduleId === 'publicSite' ? 'aiCompanion' : moduleId] || 'NO_ACCESS';
   };
 
@@ -152,15 +98,8 @@ export default function PolicareDashboard({ user, onLogout }) {
   ]);
   const [outreachLogs, setOutreachLogs] = useState([]);
 
-  // ── Riwayat Aktivitas (di memori browser; catatan resmi tetap di log server) ──
+  // ── Riwayat Aktivitas (isinya dari server, lihat HistoryScreen) ──
   const [historyFilter, setHistoryFilter] = useState('Semua');
-  const [activityHistory, setActivityHistory] = useState(SAMPLE_ACTIVITIES);
-  const activitySeq = useRef(0);
-  const addActivityLog = (entry) => {
-    const timestamp = `${new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Makassar' })} WITA`;
-    const id = `hist-${++activitySeq.current}`;
-    setActivityHistory((prev) => [{ actor: activeUser.name, ...entry, id, dateGroup: 'Hari Ini', timestamp }, ...prev]);
-  };
   const openHistory = (filter = 'Semua') => { setHistoryFilter(filter); setActiveTab('history'); };
 
   const META = {
@@ -394,7 +333,7 @@ export default function PolicareDashboard({ user, onLogout }) {
 
           {/* ── PENGATURAN ── */}
           <div className="ng">Pengaturan</div>
-          {renderNavItem('history', 'history', 'Riwayat Aktivitas', { cls: 'nb-b', text: String(activityHistory.length) })}
+          {renderNavItem('history', 'history', 'Riwayat Aktivitas')}
           {renderNavItem('aiCompanion', 'psychology', 'AI Companion', { cls: 'nb-loy', text: 'AI' }, true)}
           {renderNavItem('roles', 'admin_panel_settings', 'Hak Akses & Pengguna')}
         </nav>
@@ -479,7 +418,7 @@ export default function PolicareDashboard({ user, onLogout }) {
                 className={`btn sm tb-action-btn ${activeTab === 'history' ? 'pri' : 'ghost'}`}
                 onClick={() => openHistory()}
                 title="Buka Riwayat Aktivitas Lintas Modul">
-                <span className="ic s">history</span><span className="tb-btn-txt">Riwayat ({activityHistory.length})</span>
+                <span className="ic s">history</span><span className="tb-btn-txt">Riwayat</span>
               </button>
               <div
                 className="notif"
@@ -530,7 +469,6 @@ export default function PolicareDashboard({ user, onLogout }) {
                 userName={activeUser.name}
                 onTriggerCrisis={handleOpenCrisis}
                 active={activeTab === 'radar'}
-                onLogActivity={addActivityLog}
                 onOpenHistory={openHistory}
                 accessLevel={currentTabAccess}
                 isPiiMasked={isPiiMasked}
@@ -538,8 +476,6 @@ export default function PolicareDashboard({ user, onLogout }) {
               <SimrsFollowUpScreen
                 userName={activeUser.name}
                 active={activeTab === 'simrsFollowUp'}
-                onLogActivity={addActivityLog}
-                onOpenHistory={openHistory}
                 outreachLogs={outreachLogs}
                 onTriggerWhatsAppReminder={triggerWhatsAppReminder}
                 accessLevel={currentTabAccess}
@@ -580,23 +516,21 @@ export default function PolicareDashboard({ user, onLogout }) {
               <MarketScreen
                 active={activeTab === 'market'}
                 accessLevel={currentTabAccess}
-                onLogActivity={addActivityLog}
                 showToast={showToast}
                 onNavigateModule={setActiveTab}
               />
               <HistoryScreen
                 active={activeTab === 'history'}
-                activities={activityHistory}
                 activeFilter={historyFilter}
                 onChangeFilter={setHistoryFilter}
                 onNavigateModule={setActiveTab}
+                onOpenCrisis={handleOpenCrisis}
               />
               <PromotionScreen active={activeTab === 'promotion'} accessLevel={currentTabAccess} />
               <WebsitePublikScreen
                 active={activeTab === 'publicSite'}
                 accessLevel={currentTabAccess}
                 showToast={showToast}
-                onLogActivity={addActivityLog}
               />
               <AiCompanionScreen active={activeTab === 'aiCompanion'} accessLevel={currentTabAccess} />
               <RoleManagementScreen
