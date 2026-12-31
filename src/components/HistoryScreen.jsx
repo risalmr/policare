@@ -19,6 +19,8 @@ const TYPE_META = {
   task:          { label: 'Tugas Tindak Lanjut', short: 'Tugas',   icon: 'task_alt',          color: '#6D28D9', tab: 'radar' },
   import:        { label: 'Impor Data',         short: 'Impor',    icon: 'upload_file',       color: '#0F766E', tab: 'radar' },
   survey:        { label: 'Survei & Program',   short: 'Survei',   icon: 'biotech',           color: '#92400E', tab: 'survey' },
+  community:     { label: 'Komunitas Pasien',   short: 'Komunitas', icon: 'groups',           color: '#1D4ED8', tab: 'community' },
+  promotion:     { label: 'Promosi & Edukasi',  short: 'Konten',   icon: 'campaign',          color: '#C2410C', tab: 'promotion' },
   security:      { label: 'Keamanan & Akses',   short: 'Keamanan', icon: 'shield_lock',       color: '#334155', tab: 'roles' },
 };
 

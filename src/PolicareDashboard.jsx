@@ -24,8 +24,6 @@ const PROTOTYPE_TABS = {
   market: 'Angka pasar dan pembanding rumah sakit lain di sini bukan data nyata.',
   simrsFollowUp: 'Pasien dan jadwal di sini bukan data nyata; SIMRS dan WhatsApp belum tersambung.',
   studio: 'Pasien, poin, dan hasil program di sini bukan data nyata.',
-  community: 'Komunitas dan anggota di sini bukan data nyata.',
-  promotion: 'Konten dan angka kampanye di sini bukan data nyata; belum ada kanal yang tersambung.',
   aiCompanion: 'AI, SIMRS, dan WhatsApp belum tersambung; dokumen, log, dan jawaban di sini hanya contoh.',
   publicSite: 'Widget belum terpasang di website mana pun dan AI belum tersambung; pratinjau hanya memberi jawaban contoh.',
 };
@@ -512,7 +510,7 @@ export default function PolicareDashboard({ user, onLogout }) {
                 accessLevel={currentTabAccess}
                 isPiiMasked={isPiiMasked}
               />
-              <CommunityScreen active={activeTab === 'community'} accessLevel={currentTabAccess} />
+              <CommunityScreen active={activeTab === 'community'} accessLevel={currentTabAccess} isPiiMasked={isPiiMasked} showToast={showToast} />
               <MarketScreen
                 active={activeTab === 'market'}
                 accessLevel={currentTabAccess}
@@ -526,7 +524,7 @@ export default function PolicareDashboard({ user, onLogout }) {
                 onNavigateModule={setActiveTab}
                 onOpenCrisis={handleOpenCrisis}
               />
-              <PromotionScreen active={activeTab === 'promotion'} accessLevel={currentTabAccess} />
+              <PromotionScreen active={activeTab === 'promotion'} accessLevel={currentTabAccess} showToast={showToast} />
               <WebsitePublikScreen
                 active={activeTab === 'publicSite'}
                 accessLevel={currentTabAccess}
@@ -597,15 +595,16 @@ export default function PolicareDashboard({ user, onLogout }) {
                 <div style={{ padding: '12px 14px', borderRadius: 'var(--r10)', background: 'var(--green-s)', border: '1.5px solid var(--green-m)', fontSize: '11.5px', color: 'var(--t1)', lineHeight: 1.5 }}>
                   <strong style={{ color: 'var(--green)' }}>Sudah berjalan</strong>
                   <ul style={{ margin: '6px 0 0', paddingLeft: '16px' }}>
-                    <li>Nama, telepon, dan No. RM pelapor keluhan disimpan terenkripsi (AES-256-GCM).</li>
-                    <li>Selain ADMIN modul Radar, server hanya mengirim versi tersamar.</li>
+                    <li>Nama, telepon, dan No. RM pelapor keluhan dan anggota komunitas, serta kondisi medis anggota, disimpan terenkripsi (AES-256-GCM).</li>
+                    <li>Selain ADMIN modulnya, server hanya mengirim telepon dan No. RM tersamar. Nama anggota komunitas juga terlihat oleh pengelola komunitas.</li>
+                    <li>Membuka kontak anggota komunitas atau identitas pelapor krisis lewat tombolnya selalu dicatat.</li>
                     <li>Perubahan data keluhan, login, serta perubahan pengguna dan role dicatat di log yang tidak bisa diubah.</li>
                   </ul>
                 </div>
                 <div style={{ padding: '12px 14px', borderRadius: 'var(--r10)', background: 'var(--amber-s)', border: '1.5px solid var(--amber-m)', fontSize: '11.5px', color: 'var(--t1)', lineHeight: 1.5 }}>
                   <strong style={{ color: 'var(--amber)' }}>Belum tersedia</strong>
                   <ul style={{ margin: '6px 0 0', paddingLeft: '16px' }}>
-                    <li>Catatan siapa saja yang melihat data pasien.</li>
+                    <li>Catatan setiap kali ADMIN melihat data pasien di daftar.</li>
                     <li>Aturan masa simpan dan penghapusan data pasien.</li>
                     <li>Penilaian kepatuhan UU No. 27/2022 (PDP) oleh pihak berwenang di rumah sakit.</li>
                   </ul>
